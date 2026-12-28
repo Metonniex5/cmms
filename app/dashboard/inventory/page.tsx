@@ -56,56 +56,43 @@ export default function InventoryPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user) return
+    if (!user) {
+      setError('User not authenticated')
+      return
+    }
 
     setError('')
 
     try {
-      if (!formData.name.trim()) {
-        setError('Item name is required')
-        return
-      }
-
-      if (!formData.part_number.trim()) {
-        setError('Part number is required')
-        return
-      }
-
       const insertData = {
         org_id: user.org_id,
-        name: formData.name.trim(),
-        part_number: formData.part_number.trim(),
-        supplier_sku: formData.supplier_sku.trim(),
-        quantity_on_hand: parseInt(formData.quantity_on_hand) || 0,
-        unit_cost: parseFloat(formData.unit_cost) || 0,
-        location: formData.location.trim(),
-        category: formData.category.trim() || 'General',
-        reorder_level: parseInt(formData.reorder_level) || 10,
+        name: formData.name,
+        part_number: formData.part_number,
+        supplier_sku: formData.supplier_sku,
+        quantity_on_hand: parseInt(formData.quantity_on_hand),
+        unit_cost: parseFloat(formData.unit_cost),
+        location: formData.location,
+        category: formData.category || 'General',
+        reorder_level: parseInt(formData.reorder_level),
       }
-
-      console.log('[v0] Inserting inventory item:', insertData)
 
       const { error: insertError } = await supabase
         .from('inventory')
         .insert([insertData])
 
-      if (insertError) {
-        console.log('[v0] Inventory insert error:', insertError)
-        throw insertError
-      }
+      if (insertError) throw insertError
 
       // Refresh inventory
-      const { data } = await supabase
+      const { data: refreshData } = await supabase
         .from('inventory')
         .select('*')
         .eq('org_id', user.org_id)
         .order('name', { ascending: true })
       
-      setInventory(data || [])
+      setInventory(refreshData || [])
       setFormData({ name: '', part_number: '', supplier_sku: '', quantity_on_hand: '0', unit_cost: '0', location: '', category: '', reorder_level: '10' })
       setShowForm(false)
     } catch (err) {
-      console.log('[v0] Inventory error:', err)
       setError(err instanceof Error ? err.message : 'Failed to add inventory item')
     }
   }

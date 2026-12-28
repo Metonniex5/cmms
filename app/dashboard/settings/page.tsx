@@ -26,14 +26,14 @@ export default function SettingsPage() {
         const { data: orgData } = await supabase
           .from('organizations')
           .select('*')
-          .eq('id', user.organization_id)
+          .eq('id', user.org_id)
           .single()
 
         // Fetch team members
         const { data: membersData } = await supabase
           .from('users')
           .select('*')
-          .eq('organization_id', user.organization_id)
+          .eq('org_id', user.org_id)
           .order('created_at', { ascending: false })
 
         setOrganization(orgData)

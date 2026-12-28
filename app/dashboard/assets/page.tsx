@@ -82,23 +82,19 @@ export default function AssetsPage() {
                         {asset.status}
                       </span>
                     </div>
-                    <p className="text-sm text-muted-foreground mb-3">{asset.equipment_type || asset.category}</p>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <p className="text-sm text-muted-foreground mb-3">{asset.type}</p>
+                    <div className="grid grid-cols-3 gap-4 text-sm">
                       <div>
                         <p className="text-muted-foreground">Serial Number</p>
-                        <p className="font-medium text-foreground text-xs">{asset.serial_number}</p>
+                        <p className="font-medium text-foreground">{asset.serial_number}</p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Location</p>
-                        <p className="font-medium text-foreground text-xs">{asset.location}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Manufacturer</p>
-                        <p className="font-medium text-foreground text-xs">{asset.manufacturer || 'N/A'}</p>
+                        <p className="font-medium text-foreground">{asset.location}</p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Purchase Date</p>
-                        <p className="font-medium text-foreground text-xs">{asset.purchase_date ? new Date(asset.purchase_date).toLocaleDateString() : 'N/A'}</p>
+                        <p className="font-medium text-foreground">{new Date(asset.purchase_date).toLocaleDateString()}</p>
                       </div>
                     </div>
                   </div>

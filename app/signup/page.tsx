@@ -75,9 +75,8 @@ export default function SignupPage() {
         router.push('/login')
       }, 2000)
     } catch (err) {
-      console.error('[v0] Signup error:', err)
-      const errorMsg = err instanceof Error ? err.message : 'Failed to create account'
-      setError(errorMsg)
+      setError(err instanceof Error ? err.message : 'Failed to create account')
+    } finally {
       setLoading(false)
     }
   }

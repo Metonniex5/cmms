@@ -1,36 +1,27 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
-// Helper function to create clients safely
-function getSupabaseClients() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are required.')
-  }
-
-  // Regular client for auth operations (always available)
-  const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey)
-
-  // Admin client - use service key if available, otherwise fallback to anon key
-  // This allows signup to work even if service role key is not set
-  const adminKey = supabaseServiceKey || supabaseAnonKey
-  const supabaseAdmin = createClient(supabaseUrl, adminKey, {
+// Create a Supabase client with service role (admin) credentials for server-side operations
+// This allows us to bypass RLS policies for the signup flow
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+  process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
-  })
+  }
+)
 
-  return { supabaseAdmin, supabaseAuth }
-}
+// Regular client for auth operations
+const supabaseAuth = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL || '',
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+)
 
 export async function POST(request: NextRequest) {
   try {
-    const { supabaseAdmin, supabaseAuth } = getSupabaseClients()
-
     const { email, password, fullName, organizationName } = await request.json()
 
     // Validation
@@ -176,9 +167,8 @@ export async function POST(request: NextRequest) {
     )
   } catch (error) {
     console.error('[v0] Signup error:', error)
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.'
     return NextResponse.json(
-      { error: message },
+      { error: 'An unexpected error occurred. Please try again.' },
       { status: 500 }
     )
   }

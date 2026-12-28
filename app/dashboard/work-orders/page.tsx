@@ -26,36 +26,20 @@ export default function WorkOrdersPage() {
       try {
         const { data, error } = await supabase
           .from('work_orders')
-          .select('*')
+          .select(`
+            *,
+            assets(name),
+            assigned:users(name)
+          `)
           .eq('org_id', user.org_id)
           .order('created_at', { ascending: false })
 
         if (error) throw error
 
-        const workOrderData = data || []
-        
-        // Batch fetch all related assets and users at once
-        const assetIds = [...new Set(workOrderData.filter((wo: any) => wo.asset_id).map((wo: any) => wo.asset_id))]
-        const userIds = [...new Set(workOrderData.filter((wo: any) => wo.assigned_to).map((wo: any) => wo.assigned_to))]
-
-        const [assetsData, usersData] = await Promise.all([
-          assetIds.length > 0 
-            ? supabase.from('assets').select('id, name').in('id', assetIds)
-            : Promise.resolve({ data: [] }),
-          userIds.length > 0 
-            ? supabase.from('users').select('id, full_name').in('id', userIds)
-            : Promise.resolve({ data: [] })
-        ])
-
-        // Create lookup maps for O(1) access
-        const assetMap = new Map((assetsData.data || []).map((a: any) => [a.id, a.name]))
-        const userMap = new Map((usersData.data || []).map((u: any) => [u.id, u.full_name]))
-
-        // Enrich work orders with names
-        const enriched = workOrderData.map((wo: any) => ({
+        const enriched = (data || []).map((wo: any) => ({
           ...wo,
-          asset_name: assetMap.get(wo.asset_id) || 'Unknown Asset',
-          assigned_name: userMap.get(wo.assigned_to) || 'Unassigned',
+          asset_name: wo.assets?.name || 'Unknown Asset',
+          assigned_name: wo.assigned?.name || 'Unassigned',
         }))
 
         setWorkOrders(enriched)

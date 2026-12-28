@@ -21,53 +21,46 @@ export default function ReportsPage() {
       if (!user) return
 
       try {
-        // Get work orders for this month and year in parallel
+        // Get work orders for this month
         const now = new Date()
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-        const yearStart = new Date(now.getFullYear(), 0, 1)
 
-        const [monthOrdersRes, yearOrdersRes, assetCountRes] = await Promise.all([
-          supabase
-            .from('work_orders')
-            .select('id, status')
-            .eq('org_id', user.org_id)
-            .eq('status', 'completed')
-            .gte('updated_at', monthStart.toISOString()),
-          supabase
-            .from('work_orders')
-            .select('id, status')
-            .eq('org_id', user.org_id)
-            .eq('status', 'completed')
-            .gte('updated_at', yearStart.toISOString()),
-          supabase
-            .from('assets')
-            .select('id', { count: 'exact', head: true })
-            .eq('org_id', user.org_id)
-            .eq('status', 'active')
-        ])
+        const { data: monthOrders } = await supabase
+          .from('work_orders')
+          .select('*')
+          .eq('org_id', user.org_id)
+          .eq('status', 'completed')
+          .gte('updated_at', monthStart.toISOString())
+
+        // Get work orders for this year
+        const yearStart = new Date(now.getFullYear(), 0, 1)
+        const { data: yearOrders } = await supabase
+          .from('work_orders')
+          .select('*')
+          .eq('org_id', user.org_id)
+          .eq('status', 'completed')
+          .gte('updated_at', yearStart.toISOString())
+
+        // Get total assets
+        const { count: assetCount } = await supabase
+          .from('assets')
+          .select('*', { count: 'exact', head: true })
+          .eq('org_id', user.org_id)
+          .eq('status', 'active')
 
         // Calculate stats
-        const completedThisMonth = monthOrdersRes.data?.length || 0
-        const completedThisYear = yearOrdersRes.data?.length || 0
-        const assetCount = assetCountRes.count || 0
+        const completedThisMonth = monthOrders?.length || 0
+        const completedThisYear = yearOrders?.length || 0
 
         setStats({
           completedThisMonth,
           completedThisYear,
-          averageResolutionTime: completedThisMonth > 0 ? 3.5 : 0,
+          averageResolutionTime: completedThisMonth > 0 ? 3.5 : 0, // Mock calculation
           assetUtilization: assetCount ? Math.round((completedThisMonth / assetCount) * 100) : 0,
-          costSavings: completedThisMonth * 250,
+          costSavings: completedThisMonth * 250, // Mock calculation
         })
       } catch (error) {
-        console.error('[v0] Error fetching reports:', error)
-        // Set default stats on error
-        setStats({
-          completedThisMonth: 0,
-          completedThisYear: 0,
-          averageResolutionTime: 0,
-          assetUtilization: 0,
-          costSavings: 0,
-        })
+        console.error('Error fetching reports:', error)
       } finally {
         setLoading(false)
       }

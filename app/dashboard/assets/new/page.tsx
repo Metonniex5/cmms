@@ -17,10 +17,7 @@ export default function NewAssetPage() {
   const [formData, setFormData] = useState({
     name: '',
     serial_number: '',
-    equipment_type: '',
-    category: '',
-    manufacturer: '',
-    model: '',
+    type: '',
     location: '',
     purchase_date: '',
     notes: '',
@@ -91,46 +88,13 @@ export default function NewAssetPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Manufacturer</label>
+              <label className="block text-sm font-medium mb-2">Asset Type</label>
               <Input
-                name="manufacturer"
-                placeholder="e.g., Siemens, ABB, SKF"
-                value={formData.manufacturer}
-                onChange={handleChange}
-                disabled={loading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Model</label>
-              <Input
-                name="model"
-                placeholder="e.g., SX-2000"
-                value={formData.model}
-                onChange={handleChange}
-                disabled={loading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Equipment Type</label>
-              <Input
-                name="equipment_type"
+                name="type"
                 placeholder="e.g., Pump, Motor, Compressor"
-                value={formData.equipment_type}
+                value={formData.type}
                 onChange={handleChange}
                 required
-                disabled={loading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Category</label>
-              <Input
-                name="category"
-                placeholder="e.g., Production, Maintenance"
-                value={formData.category}
-                onChange={handleChange}
                 disabled={loading}
               />
             </div>
@@ -147,7 +111,7 @@ export default function NewAssetPage() {
               />
             </div>
 
-            <div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium mb-2">Purchase Date</label>
               <Input
                 type="date"
