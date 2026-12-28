@@ -16,13 +16,10 @@ export default function InventoryPage() {
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
-    part_number: '',
-    supplier_sku: '',
-    quantity_on_hand: '0',
+    sku: '',
+    quantity: '0',
     unit_cost: '0',
     location: '',
-    category: '',
-    reorder_level: '10',
   })
   const [error, setError] = useState('')
 
@@ -34,7 +31,7 @@ export default function InventoryPage() {
         const { data, error } = await supabase
           .from('inventory')
           .select('*')
-          .eq('org_id', user.org_id)
+          .eq('organization_id', user.organization_id)
           .order('name', { ascending: true })
 
         if (error) throw error
@@ -61,56 +58,35 @@ export default function InventoryPage() {
     setError('')
 
     try {
-      if (!formData.name.trim()) {
-        setError('Item name is required')
-        return
-      }
-
-      if (!formData.part_number.trim()) {
-        setError('Part number is required')
-        return
-      }
-
-      const insertData = {
-        org_id: user.org_id,
-        name: formData.name.trim(),
-        part_number: formData.part_number.trim(),
-        supplier_sku: formData.supplier_sku.trim(),
-        quantity_on_hand: parseInt(formData.quantity_on_hand) || 0,
-        unit_cost: parseFloat(formData.unit_cost) || 0,
-        location: formData.location.trim(),
-        category: formData.category.trim() || 'General',
-        reorder_level: parseInt(formData.reorder_level) || 10,
-      }
-
-      console.log('[v0] Inserting inventory item:', insertData)
-
       const { error: insertError } = await supabase
         .from('inventory')
-        .insert([insertData])
+        .insert([{
+          organization_id: user.organization_id,
+          name: formData.name,
+          sku: formData.sku,
+          quantity: parseInt(formData.quantity),
+          unit_cost: parseFloat(formData.unit_cost),
+          location: formData.location,
+        }])
 
-      if (insertError) {
-        console.log('[v0] Inventory insert error:', insertError)
-        throw insertError
-      }
+      if (insertError) throw insertError
 
       // Refresh inventory
       const { data } = await supabase
         .from('inventory')
         .select('*')
-        .eq('org_id', user.org_id)
+        .eq('organization_id', user.organization_id)
         .order('name', { ascending: true })
       
       setInventory(data || [])
-      setFormData({ name: '', part_number: '', supplier_sku: '', quantity_on_hand: '0', unit_cost: '0', location: '', category: '', reorder_level: '10' })
+      setFormData({ name: '', sku: '', quantity: '0', unit_cost: '0', location: '' })
       setShowForm(false)
     } catch (err) {
-      console.log('[v0] Inventory error:', err)
       setError(err instanceof Error ? err.message : 'Failed to add inventory item')
     }
   }
 
-  const totalValue = inventory.reduce((sum, item) => sum + (item.quantity_on_hand * item.unit_cost), 0)
+  const totalValue = inventory.reduce((sum, item) => sum + (item.quantity * item.unit_cost), 0)
 
   return (
     <div className="p-8 space-y-8">
@@ -132,7 +108,7 @@ export default function InventoryPage() {
         </Card>
         <Card className="p-6">
           <p className="text-muted-foreground text-sm">Total Units</p>
-          <p className="text-3xl font-bold text-foreground mt-2">{inventory.reduce((sum, i) => sum + i.quantity_on_hand, 0)}</p>
+          <p className="text-3xl font-bold text-foreground mt-2">{inventory.reduce((sum, i) => sum + i.quantity, 0)}</p>
         </Card>
         <Card className="p-6">
           <p className="text-muted-foreground text-sm">Total Value</p>
@@ -153,39 +129,19 @@ export default function InventoryPage() {
                 required
               />
               <Input
-                name="part_number"
-                placeholder="Part number"
-                value={formData.part_number}
+                name="sku"
+                placeholder="SKU"
+                value={formData.sku}
                 onChange={handleChange}
                 required
               />
               <Input
-                name="supplier_sku"
-                placeholder="Supplier SKU"
-                value={formData.supplier_sku}
-                onChange={handleChange}
-                required
-              />
-              <Input
-                name="category"
-                placeholder="Category"
-                value={formData.category}
-                onChange={handleChange}
-              />
-              <Input
-                name="quantity_on_hand"
+                name="quantity"
                 type="number"
-                placeholder="Quantity on hand"
-                value={formData.quantity_on_hand}
+                placeholder="Quantity"
+                value={formData.quantity}
                 onChange={handleChange}
                 required
-              />
-              <Input
-                name="reorder_level"
-                type="number"
-                placeholder="Reorder level"
-                value={formData.reorder_level}
-                onChange={handleChange}
               />
               <Input
                 name="unit_cost"
@@ -232,26 +188,22 @@ export default function InventoryPage() {
             <thead>
               <tr className="border-b border-border">
                 <th className="text-left p-4 font-semibold">Item</th>
-                <th className="text-left p-4 font-semibold">Part Number</th>
-                <th className="text-left p-4 font-semibold">Supplier SKU</th>
-                <th className="text-right p-4 font-semibold">Qty On Hand</th>
+                <th className="text-left p-4 font-semibold">SKU</th>
+                <th className="text-right p-4 font-semibold">Qty</th>
                 <th className="text-right p-4 font-semibold">Unit Cost</th>
                 <th className="text-right p-4 font-semibold">Total Value</th>
                 <th className="text-left p-4 font-semibold">Location</th>
-                <th className="text-left p-4 font-semibold">Category</th>
               </tr>
             </thead>
             <tbody>
               {inventory.map((item) => (
                 <tr key={item.id} className="border-b border-border hover:bg-muted/50">
                   <td className="p-4">{item.name}</td>
-                  <td className="p-4 text-muted-foreground">{item.part_number}</td>
-                  <td className="p-4 text-muted-foreground">{item.supplier_sku}</td>
-                  <td className="p-4 text-right font-medium">{item.quantity_on_hand}</td>
+                  <td className="p-4 text-muted-foreground">{item.sku}</td>
+                  <td className="p-4 text-right font-medium">{item.quantity}</td>
                   <td className="p-4 text-right">${item.unit_cost.toFixed(2)}</td>
-                  <td className="p-4 text-right font-semibold">${(item.quantity_on_hand * item.unit_cost).toFixed(2)}</td>
+                  <td className="p-4 text-right font-semibold">${(item.quantity * item.unit_cost).toFixed(2)}</td>
                   <td className="p-4 text-muted-foreground">{item.location}</td>
-                  <td className="p-4 text-muted-foreground">{item.category || 'General'}</td>
                 </tr>
               ))}
             </tbody>

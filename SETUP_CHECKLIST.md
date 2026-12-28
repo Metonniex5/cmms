@@ -1,4 +1,4 @@
-# TaskLoop - Setup Checklist
+# IronKeep CMMS - Setup Checklist
 
 Complete these steps to get your authentication system working:
 

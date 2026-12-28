@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
@@ -20,15 +19,8 @@ export function Sidebar() {
   return (
     <aside className="w-64 bg-sidebar border-r border-sidebar-border flex flex-col">
       <div className="p-6 border-b border-sidebar-border">
-        <Image 
-          src="/taskloop-logo.png" 
-          alt="TaskLoop Logo" 
-          width={200} 
-          height={80}
-          priority
-          className="w-full h-auto mb-2"
-        />
-        <p className="text-xs text-sidebar-foreground/60 text-center">Task Management</p>
+        <h1 className="text-2xl font-bold text-sidebar-foreground">IronKeep</h1>
+        <p className="text-xs text-sidebar-foreground/60 mt-1">CMMS Platform</p>
       </div>
 
       <nav className="flex-1 p-4 space-y-1">
@@ -50,7 +42,7 @@ export function Sidebar() {
       </nav>
 
       <div className="p-4 border-t border-sidebar-border">
-        <p className="text-xs text-sidebar-foreground/60">© 2024 TaskLoop</p>
+        <p className="text-xs text-sidebar-foreground/60">© 2024 IronKeep</p>
       </div>
     </aside>
   )

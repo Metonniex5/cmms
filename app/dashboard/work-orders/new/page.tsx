@@ -34,12 +34,12 @@ export default function NewWorkOrderPage() {
         const { data: assetsData } = await supabase
           .from('assets')
           .select('*')
-          .eq('org_id', user.org_id)
+          .eq('organization_id', user.organization_id)
 
         const { data: techData } = await supabase
           .from('users')
           .select('*')
-          .eq('org_id', user.org_id)
+          .eq('organization_id', user.organization_id)
 
         setAssets(assetsData || [])
         setTechnicians(techData || [])
@@ -64,36 +64,17 @@ export default function NewWorkOrderPage() {
     setLoading(true)
 
     try {
-      if (!formData.title.trim()) {
-        setError('Title is required')
-        setLoading(false)
-        return
-      }
-
-      if (!formData.asset_id) {
-        setError('Asset selection is required')
-        setLoading(false)
-        return
-      }
-
       const { error: insertError } = await supabase
         .from('work_orders')
         .insert([{
-          org_id: user.org_id,
-          title: formData.title,
-          description: formData.description,
-          asset_id: formData.asset_id,
-          priority: formData.priority,
-          assigned_to: formData.assigned_to || null,
-          due_date: formData.due_date || null,
+          organization_id: user.organization_id,
+          ...formData,
           status: 'open',
-          created_by: user.id,
         }])
 
       if (insertError) throw insertError
       router.push('/dashboard/work-orders')
     } catch (err) {
-      console.log('[v0] Work order creation error:', err)
       setError(err instanceof Error ? err.message : 'Failed to create work order')
     } finally {
       setLoading(false)
@@ -182,7 +163,7 @@ export default function NewWorkOrderPage() {
                 <option value="">Unassigned</option>
                 {technicians.map(tech => (
                   <option key={tech.id} value={tech.id}>
-                    {tech.full_name || tech.email}
+                    {tech.name}
                   </option>
                 ))}
               </select>

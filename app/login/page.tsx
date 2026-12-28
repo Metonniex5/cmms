@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { signInWithEmail } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
@@ -53,32 +52,23 @@ export default function LoginPage() {
       
       // Wait a brief moment for the auth context to update
       // This prevents a race condition where the dashboard checks auth before it's ready
-      await new Promise(resolve => setTimeout(resolve, 800))
+      await new Promise(resolve => setTimeout(resolve, 500))
       
       // Redirect to dashboard
       router.push('/dashboard')
     } catch (err) {
-      console.error('[v0] Login error:', err)
-      const errorMsg = err instanceof Error ? err.message : 'Failed to sign in'
-      setError(errorMsg)
+      setError(err instanceof Error ? err.message : 'Failed to sign in')
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-2xl">
         <div className="p-8">
           <div className="text-center mb-8">
-            <Image 
-              src="/taskloop-logo.png" 
-              alt="TaskLoop Logo" 
-              width={250} 
-              height={100}
-              priority
-              className="w-full h-auto mb-4 invert"
-            />
-            <p className="text-muted-foreground">Task Management Platform</p>
+            <h1 className="text-3xl font-bold text-foreground mb-2">IronKeep</h1>
+            <p className="text-muted-foreground">Maintenance Management System</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">

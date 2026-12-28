@@ -8,7 +8,7 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'TaskLoop - Task Management Platform',
+  title: 'Project IronKeep - CMMS Platform',
   description: 'Professional Computerized Maintenance Management System for enterprise asset and maintenance tracking',
   generator: 'v0.app',
   icons: {

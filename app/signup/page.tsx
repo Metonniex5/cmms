@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { signUpWithEmail } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
@@ -75,9 +74,8 @@ export default function SignupPage() {
         router.push('/login')
       }, 2000)
     } catch (err) {
-      console.error('[v0] Signup error:', err)
-      const errorMsg = err instanceof Error ? err.message : 'Failed to create account'
-      setError(errorMsg)
+      setError(err instanceof Error ? err.message : 'Failed to create account')
+    } finally {
       setLoading(false)
     }
   }
@@ -87,14 +85,7 @@ export default function SignupPage() {
       <Card className="w-full max-w-md shadow-2xl">
         <div className="p-8">
           <div className="text-center mb-8">
-            <Image 
-              src="/taskloop-logo.png" 
-              alt="TaskLoop Logo" 
-              width={250} 
-              height={100}
-              priority
-              className="w-full h-auto mb-4"
-            />
+            <h1 className="text-3xl font-bold text-foreground mb-2">IronKeep</h1>
             <p className="text-muted-foreground">Create Your Account</p>
           </div>
 
