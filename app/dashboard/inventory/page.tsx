@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth-context'
 import { supabase } from '@/lib/supabase'
 import type { InventoryItem } from '@/lib/supabase'
+import { friendlyError } from '@/lib/errors'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,22 +26,23 @@ export default function InventoryPage() {
     reorder_level: '10',
   })
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     const fetchInventory = async () => {
       if (!user) return
 
       try {
-        const { data, error } = await supabase
+        const { data, error: fetchError } = await supabase
           .from('inventory')
           .select('*')
           .eq('org_id', user.org_id)
           .order('name', { ascending: true })
 
-        if (error) throw error
+        if (fetchError) throw fetchError
         setInventory(data || [])
-      } catch (error) {
-        console.error('Error fetching inventory:', error)
+      } catch (err) {
+        setLoadError(friendlyError(err, 'Failed to load inventory'))
       } finally {
         setLoading(false)
       }
@@ -83,17 +85,19 @@ export default function InventoryPage() {
       if (insertError) throw insertError
 
       // Refresh inventory
-      const { data: refreshData } = await supabase
+      const { data: refreshData, error: refreshError } = await supabase
         .from('inventory')
         .select('*')
         .eq('org_id', user.org_id)
         .order('name', { ascending: true })
-      
+
+      if (refreshError) throw refreshError
+
       setInventory(refreshData || [])
       setFormData({ name: '', part_number: '', supplier_sku: '', quantity_on_hand: '0', unit_cost: '0', location: '', category: '', reorder_level: '10' })
       setShowForm(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add inventory item')
+      setError(friendlyError(err, 'Failed to add inventory item'))
     }
   }
 
@@ -110,6 +114,12 @@ export default function InventoryPage() {
           {showForm ? 'Cancel' : 'Add Item'}
         </Button>
       </div>
+
+      {loadError && (
+        <div role="alert" className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm">
+          {loadError}
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

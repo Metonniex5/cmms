@@ -12,72 +12,66 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+// The profile (and with it org_id) is loaded through a server route that
+// verifies the access token, so a missing profile row can be repaired instead
+// of leaving the user without an org.
+async function loadProfile(accessToken: string): Promise<User | null> {
+  const response = await fetch('/api/auth/profile', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    console.error('[v0] Profile request failed with status', response.status)
+    return null
+  }
+
+  const { profile } = await response.json()
+  if (!profile) return null
+
+  return { ...profile, organization_id: profile.org_id }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Get initial session
+    let active = true
+
     const checkAuth = async () => {
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser()
-        if (authUser) {
-        const { data: profile, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', authUser.id)
-          .single()
-        
-        if (error) {
-          console.error('[v0] Profile fetch error:', error)
-          setUser(null)
-        } else if (profile) {
-          // Add organization_id alias for backwards compatibility
-          const userWithAlias = { ...profile, organization_id: profile.org_id }
-          setUser(userWithAlias)
-          }
-        } else {
-          setUser(null)
-        }
+        const { data: { session } } = await supabase.auth.getSession()
+        const profile = session?.access_token ? await loadProfile(session.access_token) : null
+        if (active) setUser(profile)
       } catch (error) {
         console.error('[v0] Auth check error:', error)
-        setUser(null)
+        if (active) setUser(null)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     checkAuth()
 
-    // Subscribe to auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
-        try {
-          const { data: profile, error } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single()
-          
-          if (error) {
-            console.error('[v0] Profile fetch error on auth change:', error)
-            // If we can't fetch the profile but user is authenticated, still allow access
-            // This handles edge cases where profile might be delayed
-            setUser({ id: session.user.id, email: session.user.email } as User)
-          } else if (profile) {
-            // Add organization_id alias for backwards compatibility
-            const userWithAlias = { ...profile, organization_id: profile.org_id }
-            setUser(userWithAlias)
-          }
-        } catch (error) {
-          console.error('[v0] Error fetching profile on auth change:', error)
-        }
-      } else {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!session?.access_token) {
         setUser(null)
+        return
+      }
+
+      try {
+        const profile = await loadProfile(session.access_token)
+        if (active) setUser(profile)
+      } catch (error) {
+        console.error('[v0] Profile load error on auth change:', error)
       }
     })
 
-    return () => subscription?.unsubscribe()
+    return () => {
+      active = false
+      subscription?.unsubscribe()
+    }
   }, [])
 
   const signOut = async () => {

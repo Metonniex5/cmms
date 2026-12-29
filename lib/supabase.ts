@@ -24,13 +24,19 @@ export type Organization = {
 
 export type Asset = {
   id: string
-  organization_id: string
+  org_id: string
+  asset_number: string
   name: string
-  serial_number: string
-  type: string
+  category: string | null
   location: string
-  status: 'active' | 'inactive' | 'maintenance' | 'retired'
-  purchase_date: string
+  equipment_type: string
+  manufacturer: string | null
+  model: string | null
+  serial_number: string
+  status: 'active' | 'inactive' | 'retired'
+  criticality: 'low' | 'medium' | 'high' | 'critical'
+  purchase_date: string | null
+  purchase_cost: number | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -38,13 +44,15 @@ export type Asset = {
 
 export type WorkOrder = {
   id: string
-  organization_id: string
-  asset_id: string
+  org_id: string
+  wo_number: string
+  asset_id: string | null
   title: string
   description: string
   status: 'open' | 'in_progress' | 'completed' | 'cancelled'
   priority: 'low' | 'medium' | 'high' | 'critical'
   assigned_to: string | null
+  created_by: string
   due_date: string | null
   created_at: string
   updated_at: string
