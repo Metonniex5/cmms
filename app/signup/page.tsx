@@ -17,7 +17,7 @@ export default function SignupPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const router = useRouter()
-  const submitTimeoutRef = useRef<NodeJS.Timeout>()
+  const submitTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const lastSubmitTimeRef = useRef<number>(0)
 
   const validateForm = (): boolean => {
