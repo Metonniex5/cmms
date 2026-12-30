@@ -29,43 +29,35 @@ export default function DashboardPage() {
       if (!user) return
 
       try {
-        // Make all queries in parallel for better performance
-        const [assetsRes, workOrdersRes, inventoryRes] = await Promise.all([
-          supabase
-            .from('assets')
-            .select('id', { count: 'exact', head: true })
-            .eq('org_id', user.org_id),
-          supabase
-            .from('work_orders')
-            .select('id, status')
-            .eq('org_id', user.org_id),
-          supabase
-            .from('inventory')
-            .select('id', { count: 'exact', head: true })
-            .eq('org_id', user.org_id)
-        ])
+        // Fetch assets count
+        const { count: assetsCount } = await supabase
+          .from('assets')
+          .select('*', { count: 'exact', head: true })
+          .eq('org_id', user.org_id)
 
-        const assetsCount = assetsRes.count || 0
-        const workOrders = workOrdersRes.data || []
-        const active = workOrders.filter(wo => ['open', 'in_progress'].includes(wo.status)).length
-        const completed = workOrders.filter(wo => wo.status === 'completed').length
-        const inventoryCount = inventoryRes.count || 0
+        // Fetch work orders
+        const { data: workOrders } = await supabase
+          .from('work_orders')
+          .select('status')
+          .eq('org_id', user.org_id)
+
+        const active = workOrders?.filter(wo => ['open', 'in_progress'].includes(wo.status)).length || 0
+        const completed = workOrders?.filter(wo => wo.status === 'completed').length || 0
+
+        // Fetch inventory count
+        const { count: inventoryCount } = await supabase
+          .from('inventory')
+          .select('*', { count: 'exact', head: true })
+          .eq('org_id', user.org_id)
 
         setStats({
-          totalAssets: assetsCount,
+          totalAssets: assetsCount || 0,
           activeWorkOrders: active,
           completedWorkOrders: completed,
-          pendingInventory: inventoryCount,
+          pendingInventory: inventoryCount || 0,
         })
       } catch (error) {
-        console.error('[v0] Error fetching stats:', error)
-        // Set default stats on error so UI isn't blocked
-        setStats({
-          totalAssets: 0,
-          activeWorkOrders: 0,
-          completedWorkOrders: 0,
-          pendingInventory: 0,
-        })
+        console.error('Error fetching stats:', error)
       } finally {
         setLoading(false)
       }

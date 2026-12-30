@@ -53,14 +53,12 @@ export default function LoginPage() {
       
       // Wait a brief moment for the auth context to update
       // This prevents a race condition where the dashboard checks auth before it's ready
-      await new Promise(resolve => setTimeout(resolve, 800))
+      await new Promise(resolve => setTimeout(resolve, 500))
       
       // Redirect to dashboard
       router.push('/dashboard')
     } catch (err) {
-      console.error('[v0] Login error:', err)
-      const errorMsg = err instanceof Error ? err.message : 'Failed to sign in'
-      setError(errorMsg)
+      setError(err instanceof Error ? err.message : 'Failed to sign in')
       setLoading(false)
     }
   }

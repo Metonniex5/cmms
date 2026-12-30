@@ -5,9 +5,14 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { supabase } from '@/lib/supabase'
 import type { Asset, User } from '@/lib/supabase'
+import { friendlyError } from '@/lib/errors'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+
+function generateWorkOrderNumber() {
+  return `WO-${Date.now().toString(36).toUpperCase()}`
+}
 
 export default function NewWorkOrderPage() {
   const { user } = useAuth()
@@ -18,6 +23,7 @@ export default function NewWorkOrderPage() {
   const [error, setError] = useState('')
 
   const [formData, setFormData] = useState({
+    wo_number: generateWorkOrderNumber(),
     title: '',
     description: '',
     asset_id: '',
@@ -30,22 +36,16 @@ export default function NewWorkOrderPage() {
     const fetchData = async () => {
       if (!user) return
 
-      try {
-        const { data: assetsData } = await supabase
-          .from('assets')
-          .select('*')
-          .eq('org_id', user.org_id)
+      const [assetsResult, techResult] = await Promise.all([
+        supabase.from('assets').select('*').eq('org_id', user.org_id).order('name'),
+        supabase.from('users').select('*').eq('org_id', user.org_id).order('full_name'),
+      ])
 
-        const { data: techData } = await supabase
-          .from('users')
-          .select('*')
-          .eq('org_id', user.org_id)
+      if (assetsResult.error) console.error('[v0] Asset lookup failed:', assetsResult.error.message)
+      if (techResult.error) console.error('[v0] Member lookup failed:', techResult.error.message)
 
-        setAssets(assetsData || [])
-        setTechnicians(techData || [])
-      } catch (error) {
-        console.error('Error fetching data:', error)
-      }
+      setAssets(assetsResult.data || [])
+      setTechnicians(techResult.data || [])
     }
 
     fetchData()
@@ -58,34 +58,26 @@ export default function NewWorkOrderPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user) return
+    if (!user) {
+      setError('You need to be signed in to create a work order.')
+      return
+    }
 
     setError('')
     setLoading(true)
 
     try {
-      if (!formData.title.trim()) {
-        setError('Title is required')
-        setLoading(false)
-        return
-      }
-
-      if (!formData.asset_id) {
-        setError('Asset selection is required')
-        setLoading(false)
-        return
-      }
-
       const { error: insertError } = await supabase
         .from('work_orders')
         .insert([{
           org_id: user.org_id,
-          title: formData.title,
-          description: formData.description,
-          asset_id: formData.asset_id,
-          priority: formData.priority,
+          wo_number: formData.wo_number.trim(),
+          title: formData.title.trim(),
+          description: formData.description.trim() || null,
+          asset_id: formData.asset_id || null,
           assigned_to: formData.assigned_to || null,
           due_date: formData.due_date || null,
+          priority: formData.priority,
           status: 'open',
           created_by: user.id,
         }])
@@ -93,8 +85,7 @@ export default function NewWorkOrderPage() {
       if (insertError) throw insertError
       router.push('/dashboard/work-orders')
     } catch (err) {
-      console.log('[v0] Work order creation error:', err)
-      setError(err instanceof Error ? err.message : 'Failed to create work order')
+      setError(friendlyError(err, 'Failed to create work order'))
     } finally {
       setLoading(false)
     }
@@ -110,9 +101,23 @@ export default function NewWorkOrderPage() {
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium mb-2">Title</label>
+            <div>
+              <label htmlFor="wo_number" className="block text-sm font-medium mb-2">Work Order Number</label>
               <Input
+                id="wo_number"
+                name="wo_number"
+                placeholder="e.g., WO-0001"
+                value={formData.wo_number}
+                onChange={handleChange}
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="title" className="block text-sm font-medium mb-2">Title</label>
+              <Input
+                id="title"
                 name="title"
                 placeholder="e.g., Pump maintenance"
                 value={formData.title}
@@ -123,8 +128,9 @@ export default function NewWorkOrderPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium mb-2">Description</label>
+              <label htmlFor="description" className="block text-sm font-medium mb-2">Description</label>
               <textarea
+                id="description"
                 name="description"
                 placeholder="Describe the work to be done..."
                 value={formData.description}
@@ -136,16 +142,16 @@ export default function NewWorkOrderPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Asset</label>
+              <label htmlFor="asset_id" className="block text-sm font-medium mb-2">Asset</label>
               <select
+                id="asset_id"
                 name="asset_id"
                 value={formData.asset_id}
                 onChange={handleChange}
-                required
                 disabled={loading}
                 className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="">Select an asset</option>
+                <option value="">No asset selected</option>
                 {assets.map(asset => (
                   <option key={asset.id} value={asset.id}>
                     {asset.name}
@@ -155,8 +161,9 @@ export default function NewWorkOrderPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Priority</label>
+              <label htmlFor="priority" className="block text-sm font-medium mb-2">Priority</label>
               <select
+                id="priority"
                 name="priority"
                 value={formData.priority}
                 onChange={handleChange}
@@ -171,8 +178,9 @@ export default function NewWorkOrderPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Assign To</label>
+              <label htmlFor="assigned_to" className="block text-sm font-medium mb-2">Assign To</label>
               <select
+                id="assigned_to"
                 name="assigned_to"
                 value={formData.assigned_to}
                 onChange={handleChange}
@@ -189,8 +197,9 @@ export default function NewWorkOrderPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Due Date</label>
+              <label htmlFor="due_date" className="block text-sm font-medium mb-2">Due Date</label>
               <Input
+                id="due_date"
                 type="date"
                 name="due_date"
                 value={formData.due_date}
@@ -201,7 +210,7 @@ export default function NewWorkOrderPage() {
           </div>
 
           {error && (
-            <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm">
+            <div role="alert" className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm">
               {error}
             </div>
           )}

@@ -17,7 +17,7 @@ export default function SignupPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const router = useRouter()
-  const submitTimeoutRef = useRef<NodeJS.Timeout>()
+  const submitTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const lastSubmitTimeRef = useRef<number>(0)
 
   const validateForm = (): boolean => {
@@ -75,9 +75,8 @@ export default function SignupPage() {
         router.push('/login')
       }, 2000)
     } catch (err) {
-      console.error('[v0] Signup error:', err)
-      const errorMsg = err instanceof Error ? err.message : 'Failed to create account'
-      setError(errorMsg)
+      setError(err instanceof Error ? err.message : 'Failed to create account')
+    } finally {
       setLoading(false)
     }
   }
