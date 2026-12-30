@@ -82,6 +82,12 @@ export async function signInWithEmail(email: string, password: string) {
     if (error.message.includes('Invalid login credentials')) {
       throw new Error('Invalid email or password')
     }
+    if (/banned/i.test(error.message)) {
+      throw new Error('This account has been deactivated. Contact your workspace admin.')
+    }
+    if (/email not confirmed/i.test(error.message)) {
+      throw new Error('Confirm your email first — open the confirmation link we sent you, then sign in.')
+    }
     if (error.message.includes('rate_limit')) {
       throw new Error('Too many login attempts. Please try again in a few minutes.')
     }
@@ -157,6 +163,7 @@ export async function signUpWithEmail(
 
       // Return auth data - user is now registered
       return {
+        confirmationRequired: Boolean(data.confirmationRequired),
         user: {
           id: data.user.id,
           email: data.user.email,
@@ -172,4 +179,56 @@ export async function signUpWithEmail(
     }
     throw new Error('An unexpected error occurred. Please try again.')
   }
+}
+
+export async function requestPasswordReset(email: string) {
+  validateEmail(email)
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo: `${window.location.origin}/reset-password`,
+  })
+
+  if (error) {
+    if (error.message.includes('rate_limit') || error.status === 429) {
+      throw new Error('Too many reset requests. Please wait a few minutes and try again.')
+    }
+    throw new Error(error.message || 'Could not send the reset email')
+  }
+}
+
+export async function updatePassword(password: string) {
+  validatePassword(password)
+
+  const { error } = await supabase.auth.updateUser({ password })
+
+  if (error) {
+    if (error.message.includes('session')) {
+      throw new Error('This reset link has expired. Request a new one and try again.')
+    }
+    throw new Error(error.message || 'Could not update the password')
+  }
+}
+
+export type MemberAccessAction = 'deactivate' | 'reactivate'
+
+export async function setMemberAccess(userId: string, action: MemberAccessAction) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    throw new Error('Your session has expired. Sign in again to continue.')
+  }
+
+  const response = await fetch('/api/team/member', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ userId, action }),
+  })
+
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(payload?.error || 'Could not update team access')
+  }
+  return payload as { ok: true; status: 'active' | 'inactive' }
 }

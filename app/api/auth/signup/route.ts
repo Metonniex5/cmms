@@ -156,6 +156,7 @@ export async function POST(request: NextRequest) {
         {
           success: true,
           joined: true,
+          confirmationRequired: !authData.session,
           message: `Joined ${joinedOrg.name}`,
           user: { id: userId, email: normalizedEmail },
         },
@@ -221,6 +222,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
+        confirmationRequired: !authData.session,
         message: 'Account created successfully',
         user: {
           id: userId,

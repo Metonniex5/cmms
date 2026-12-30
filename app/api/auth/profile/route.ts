@@ -40,6 +40,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (existing) {
+    if (existing.status === 'inactive') {
+      return NextResponse.json({ error: 'This account has been deactivated.' }, { status: 403 })
+    }
     return NextResponse.json({ profile: existing })
   }
 
