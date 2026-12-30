@@ -1,168 +1,280 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/lib/auth-context'
-import { supabase } from '@/lib/supabase'
-import type { WorkOrder } from '@/lib/supabase'
-import { friendlyError } from '@/lib/errors'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { CalendarClock, ClipboardList, Plus, Search, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { useOrgQuery } from '@/lib/hooks'
+import { supabase } from '@/lib/supabase'
+import type { Priority, User, WorkOrder, WorkOrderStatus } from '@/lib/supabase'
+import { DueLabel, PriorityBadge, StatusBadge } from '@/components/shared/badges'
+import { EmptyState, ErrorNotice, PageHeader, PageLoading } from '@/components/shared/page-header'
+import { selectCompactClassName } from '@/components/shared/form'
+import {
+  PRIORITIES,
+  PRIORITY_LABELS,
+  PRIORITY_RANK,
+  STATUS_LABELS,
+  WO_STATUSES,
+  formatDate,
+  formatShortDate,
+  isClosedStatus,
+  personName,
+} from '@/lib/format'
 
-interface WorkOrderWithDetails extends WorkOrder {
-  asset_name?: string
-  assigned_name?: string
+type WorkOrderRow = WorkOrder & {
+  asset: { name: string } | null
+  assignee: { full_name: string | null; email: string } | null
 }
 
+async function loadWorkOrders(user: User): Promise<WorkOrderRow[]> {
+  const { data, error } = await supabase
+    .from('work_orders')
+    .select('*, asset:assets(name), assignee:users!assigned_to(full_name, email)')
+    .eq('org_id', user.org_id)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as WorkOrderRow[]
+}
+
+const filterStatuses: (WorkOrderStatus | 'all')[] = ['all', ...WO_STATUSES]
+
 export default function WorkOrdersPage() {
-  const { user } = useAuth()
-  const [workOrders, setWorkOrders] = useState<WorkOrderWithDetails[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [filter, setFilter] = useState<'all' | 'open' | 'in_progress' | 'completed'>('all')
+  const { data, error, isLoading, user } = useOrgQuery('work-orders', loadWorkOrders)
+  const [status, setStatus] = useState<WorkOrderStatus | 'all'>('all')
+  const [priority, setPriority] = useState<Priority | 'all'>('all')
+  const [mine, setMine] = useState(false)
+  const [query, setQuery] = useState('')
 
-  useEffect(() => {
-    const fetchWorkOrders = async () => {
-      if (!user) return
+  const rows = useMemo(() => data ?? [], [data])
 
-      try {
-        const { data, error: fetchError } = await supabase
-          .from('work_orders')
-          .select(`
-            *,
-            assets(name),
-            assigned:users(full_name, email)
-          `)
-          .eq('org_id', user.org_id)
-          .order('created_at', { ascending: false })
+  const searched = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return rows.filter((wo) => {
+      if (mine && (!user || wo.assigned_to !== user.id)) return false
+      if (priority !== 'all' && wo.priority !== priority) return false
+      if (!needle) return true
+      return [wo.wo_number, wo.title, wo.asset?.name, personName(wo.assignee, '')]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(needle))
+    })
+  }, [rows, mine, priority, query, user])
 
-        if (fetchError) throw fetchError
+  const counts = useMemo(() => {
+    const map: Record<string, number> = { all: searched.length }
+    for (const wo of searched) {
+      map[wo.status] = (map[wo.status] ?? 0) + 1
+    }
+    return map
+  }, [searched])
 
-        const enriched = (data || []).map((wo: any) => ({
-          ...wo,
-          asset_name: wo.assets?.name || 'Unknown Asset',
-          assigned_name: wo.assigned?.full_name || wo.assigned?.email || 'Unassigned',
-        }))
-
-        setWorkOrders(enriched)
-      } catch (err) {
-        setError(friendlyError(err, 'Failed to load work orders'))
-      } finally {
-        setLoading(false)
+  const filtered = useMemo(() => {
+    const base = status === 'all' ? searched : searched.filter((wo) => wo.status === status)
+    return [...base].sort((a, b) => {
+      const aClosed = isClosedStatus(a.status)
+      const bClosed = isClosedStatus(b.status)
+      if (aClosed !== bClosed) return aClosed ? 1 : -1
+      if (aClosed) {
+        return (b.completed_date || b.updated_at).localeCompare(a.completed_date || a.updated_at)
       }
-    }
+      const aDue = a.due_date ?? '9999-12-31'
+      const bDue = b.due_date ?? '9999-12-31'
+      if (aDue !== bDue) return aDue.localeCompare(bDue)
+      return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
+    })
+  }, [searched, status])
 
-    fetchWorkOrders()
-  }, [user])
-
-  const filteredOrders = filter === 'all'
-    ? workOrders
-    : workOrders.filter(wo => wo.status === filter)
-
-  const getPriorityColor = (priority: string) => {
-    const colors: Record<string, string> = {
-      critical: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
-      high: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
-      medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
-      low: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-    }
-    return colors[priority] || colors.low
-  }
-
-  const getStatusColor = (status: string) => {
-    const colors: Record<string, string> = {
-      open: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-      in_progress: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
-      completed: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-      cancelled: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300',
-    }
-    return colors[status] || colors.open
+  const hasFilters = status !== 'all' || priority !== 'all' || mine || query.trim() !== ''
+  const clearFilters = () => {
+    setStatus('all')
+    setPriority('all')
+    setMine(false)
+    setQuery('')
   }
 
   return (
-    <div className="p-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Work Orders</h1>
-          <p className="text-muted-foreground">Track and manage maintenance tasks</p>
-        </div>
-        <Link href="/dashboard/work-orders/new">
-          <Button>Create Work Order</Button>
-        </Link>
-      </div>
-
-      {error && (
-        <div role="alert" className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm">
-          {error}
-        </div>
-      )}
-
-      {/* Filters */}
-      <div className="flex gap-2">
-        {(['all', 'open', 'in_progress', 'completed'] as const).map((status) => (
-          <Button
-            key={status}
-            variant={filter === status ? 'default' : 'outline'}
-            onClick={() => setFilter(status)}
-          >
-            {status === 'all' ? 'All' : status.replace('_', ' ').charAt(0).toUpperCase() + status.replace('_', ' ').slice(1)}
-          </Button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <p className="text-muted-foreground">Loading work orders...</p>
-        </div>
-      ) : filteredOrders.length === 0 ? (
-        <Card className="p-12 text-center">
-          <p className="text-muted-foreground mb-4">No work orders found.</p>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Operations"
+        title="Work orders"
+        description="Every repair, inspection, and scheduled job in one queue. Overdue work is surfaced first."
+        actions={
           <Link href="/dashboard/work-orders/new">
-            <Button>Create First Work Order</Button>
+            <Button>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New work order
+            </Button>
           </Link>
+        }
+      />
+
+      {error && <ErrorNotice message={error.message} />}
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by status">
+          {filterStatuses.map((value) => {
+            const active = status === value
+            const label = value === 'all' ? 'All' : STATUS_LABELS[value]
+            const count = counts[value] ?? 0
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatus(value)}
+                className={
+                  active
+                    ? 'inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground'
+                    : 'inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+                }
+              >
+                {label}
+                <span className={active ? 'text-primary-foreground/70 tabular-nums' : 'text-muted-foreground/70 tabular-nums'}>
+                  {count}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="wo-search" className="sr-only">
+              Search work orders
+            </label>
+            <Input
+              id="wo-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search number, title, asset…"
+              className="h-9 pl-8"
+            />
+          </div>
+          <label htmlFor="wo-priority" className="sr-only">
+            Filter by priority
+          </label>
+          <select
+            id="wo-priority"
+            value={priority}
+            onChange={(event) => setPriority(event.target.value as Priority | 'all')}
+            className={selectCompactClassName}
+          >
+            <option value="all">All priorities</option>
+            {PRIORITIES.map((value) => (
+              <option key={value} value={value}>
+                {PRIORITY_LABELS[value]}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setMine((value) => !value)}
+            aria-pressed={mine}
+            className={
+              mine
+                ? 'inline-flex h-9 items-center rounded-md bg-secondary px-3 text-sm font-medium text-secondary-foreground ring-1 ring-primary/40'
+                : 'inline-flex h-9 items-center rounded-md border border-border bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground'
+            }
+          >
+            Assigned to me
+          </button>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <PageLoading label="Loading work orders…" />
+      ) : rows.length === 0 ? (
+        <Card className="py-0">
+          <EmptyState
+            icon={ClipboardList}
+            title="No work orders yet"
+            description="Create the first work order, or convert a request from your team into one."
+            action={
+              <Link href="/dashboard/work-orders/new">
+                <Button>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Create work order
+                </Button>
+              </Link>
+            }
+          />
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card className="py-0">
+          <EmptyState
+            icon={Search}
+            title="Nothing matches those filters"
+            description="Try a different status, priority, or search term."
+            action={
+              <Button variant="outline" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            }
+          />
         </Card>
       ) : (
-        <div className="grid gap-4">
-          {filteredOrders.map((wo) => (
-            <Card key={wo.id} className="p-6">
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
-                  <h3 className="text-lg font-semibold text-foreground">{wo.title}</h3>
-                  <span className={`px-2 py-1 text-xs font-medium rounded ${getPriorityColor(wo.priority)}`}>
-                    {wo.priority}
-                  </span>
-                  <span className={`px-2 py-1 text-xs font-medium rounded ${getStatusColor(wo.status)}`}>
-                    {wo.status.replace('_', ' ')}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground mb-1">{wo.wo_number}</p>
-                {wo.description && (
-                  <p className="text-sm text-muted-foreground mb-3">{wo.description}</p>
-                )}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">Asset</p>
-                    <p className="font-medium text-foreground">{wo.asset_name}</p>
+        <Card className="gap-0 overflow-hidden py-0">
+          <ul className="divide-y divide-border">
+            {filtered.map((wo) => (
+              <li key={wo.id}>
+                <Link
+                  href={`/dashboard/work-orders/${wo.id}`}
+                  className="group block px-4 py-3.5 transition-colors hover:bg-muted/50 md:px-5"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-medium text-muted-foreground">{wo.wo_number}</span>
+                        <StatusBadge status={wo.status} />
+                        <PriorityBadge priority={wo.priority} />
+                        {wo.source === 'pm' && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                            <CalendarClock className="h-3 w-3" aria-hidden="true" />
+                            PM
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-[15px] font-medium text-foreground group-hover:text-primary">
+                        {wo.title}
+                      </p>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {wo.asset?.name || 'No asset'}
+                        <span className="mx-1.5 text-border">/</span>
+                        {wo.assignee ? personName(wo.assignee) : 'Unassigned'}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5 text-right">
+                      {!isClosedStatus(wo.status) && <DueLabel wo={wo} />}
+                      {wo.status === 'completed' && wo.completed_date && (
+                        <span className="text-xs text-muted-foreground">
+                          Closed {formatShortDate(wo.completed_date)}
+                        </span>
+                      )}
+                      {(wo.status === 'open' || wo.status === 'in_progress' || wo.status === 'on_hold') && (
+                        <span className="text-[11px] text-muted-foreground/80">
+                          Opened {formatDate(wo.created_at)}
+                        </span>
+                      )}
+                      {wo.status === 'cancelled' && (
+                        <span className="text-xs text-muted-foreground">Cancelled</span>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-muted-foreground">Assigned To</p>
-                    <p className="font-medium text-foreground">{wo.assigned_name}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Due Date</p>
-                    <p className="font-medium text-foreground">
-                      {wo.due_date ? new Date(wo.due_date).toLocaleDateString() : 'N/A'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Created</p>
-                    <p className="font-medium text-foreground">{new Date(wo.created_at).toLocaleDateString()}</p>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   )

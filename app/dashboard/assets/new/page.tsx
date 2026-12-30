@@ -1,13 +1,20 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth-context'
 import { supabase } from '@/lib/supabase'
 import { friendlyError } from '@/lib/errors'
-import { Card } from '@/components/ui/card'
+import { PRIORITIES, PRIORITY_LABELS, canManage } from '@/lib/format'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { ErrorNotice, PageHeader } from '@/components/shared/page-header'
+import { Field, selectClassName } from '@/components/shared/form'
 
 function generateAssetNumber() {
   return `AST-${Date.now().toString(36).toUpperCase()}`
@@ -16,178 +23,263 @@ function generateAssetNumber() {
 export default function NewAssetPage() {
   const { user } = useAuth()
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  const [formData, setFormData] = useState({
+  const [form, setForm] = useState({
     asset_number: generateAssetNumber(),
     name: '',
-    serial_number: '',
     equipment_type: '',
+    category: '',
     location: '',
+    manufacturer: '',
+    model: '',
+    serial_number: '',
+    criticality: 'medium',
+    status: 'active',
     purchase_date: '',
+    purchase_cost: '',
     notes: '',
   })
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
+  const update = (field: keyof typeof form, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!user) {
-      setError('You need to be signed in to create an asset.')
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!user) return
+    const name = form.name.trim()
+    const assetNumber = form.asset_number.trim()
+    if (name.length < 2) {
+      setError('Give the asset a name.')
+      return
+    }
+    if (!assetNumber) {
+      setError('An asset number is required.')
+      return
+    }
+    const cost = form.purchase_cost.trim() === '' ? null : Number(form.purchase_cost)
+    if (cost !== null && (Number.isNaN(cost) || cost < 0)) {
+      setError('Purchase cost must be a positive number.')
       return
     }
 
+    setSaving(true)
     setError('')
-    setLoading(true)
-
     try {
-      const { error: insertError } = await supabase
+      const { data: created, error: insertError } = await supabase
         .from('assets')
-        .insert([{
+        .insert({
           org_id: user.org_id,
-          asset_number: formData.asset_number.trim(),
-          name: formData.name.trim(),
-          serial_number: formData.serial_number.trim(),
-          equipment_type: formData.equipment_type.trim(),
-          location: formData.location.trim(),
-          purchase_date: formData.purchase_date || null,
-          notes: formData.notes.trim() || null,
-          status: 'active',
-          criticality: 'medium',
-        }])
-
+          asset_number: assetNumber,
+          name,
+          equipment_type: form.equipment_type.trim() || null,
+          category: form.category.trim() || null,
+          location: form.location.trim() || null,
+          manufacturer: form.manufacturer.trim() || null,
+          model: form.model.trim() || null,
+          serial_number: form.serial_number.trim() || null,
+          criticality: form.criticality,
+          status: form.status,
+          purchase_date: form.purchase_date || null,
+          purchase_cost: cost,
+          notes: form.notes.trim() || null,
+        })
+        .select('id')
+        .single()
       if (insertError) throw insertError
-      router.push('/dashboard/assets')
+      toast.success('Asset added')
+      router.push(`/dashboard/assets/${created.id}`)
     } catch (err) {
-      setError(friendlyError(err, 'Failed to create asset'))
-    } finally {
-      setLoading(false)
+      setError(friendlyError(err, 'Failed to add the asset'))
+      setSaving(false)
     }
   }
 
-  return (
-    <div className="p-8 max-w-2xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground mb-2">Add New Asset</h1>
-        <p className="text-muted-foreground">Create a new asset in your inventory</p>
+  if (user && !canManage(user.role)) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <Link
+          href="/dashboard/assets"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Assets
+        </Link>
+        <ErrorNotice message="Only admins and supervisors can add assets." />
       </div>
+    )
+  }
 
-      <Card className="p-6">
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Link
+        href="/dashboard/assets"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        Assets
+      </Link>
+
+      <PageHeader
+        eyebrow="Assets & parts"
+        title="Add asset"
+        description="Create the equipment record once — every work order, schedule, and cost will roll up here."
+      />
+
+      <Card className="p-5 md:p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="asset_number" className="block text-sm font-medium mb-2">Asset Number</label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Asset name" htmlFor="asset-name" className="sm:col-span-2">
               <Input
-                id="asset_number"
-                name="asset_number"
-                placeholder="e.g., AST-0001"
-                value={formData.asset_number}
-                onChange={handleChange}
+                id="asset-name"
+                value={form.name}
+                onChange={(event) => update('name', event.target.value)}
+                placeholder="e.g. Air compressor #2"
                 required
-                disabled={loading}
+                disabled={saving}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium mb-2">Asset Name</label>
+            <Field label="Asset number" htmlFor="asset-number">
               <Input
-                id="name"
-                name="name"
-                placeholder="e.g., Industrial Pump #1"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                disabled={loading}
+                id="asset-number"
+                value={form.asset_number}
+                onChange={(event) => update('asset_number', event.target.value)}
+                disabled={saving}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="serial_number" className="block text-sm font-medium mb-2">Serial Number</label>
+            <Field label="Equipment type" htmlFor="asset-type">
               <Input
-                id="serial_number"
-                name="serial_number"
-                placeholder="e.g., IP-2024-001"
-                value={formData.serial_number}
-                onChange={handleChange}
-                required
-                disabled={loading}
+                id="asset-type"
+                value={form.equipment_type}
+                onChange={(event) => update('equipment_type', event.target.value)}
+                placeholder="e.g. HVAC, Pump, Forklift"
+                disabled={saving}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="equipment_type" className="block text-sm font-medium mb-2">Equipment Type</label>
+            <Field label="Location" htmlFor="asset-location">
               <Input
-                id="equipment_type"
-                name="equipment_type"
-                placeholder="e.g., Pump, Motor, Compressor"
-                value={formData.equipment_type}
-                onChange={handleChange}
-                required
-                disabled={loading}
+                id="asset-location"
+                value={form.location}
+                onChange={(event) => update('location', event.target.value)}
+                placeholder="e.g. Building A, roof"
+                disabled={saving}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="location" className="block text-sm font-medium mb-2">Location</label>
+            <Field label="Category" htmlFor="asset-category">
               <Input
-                id="location"
-                name="location"
-                placeholder="e.g., Building A, Floor 2"
-                value={formData.location}
-                onChange={handleChange}
-                required
-                disabled={loading}
+                id="asset-category"
+                value={form.category}
+                onChange={(event) => update('category', event.target.value)}
+                placeholder="e.g. HVAC"
+                disabled={saving}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label htmlFor="purchase_date" className="block text-sm font-medium mb-2">Purchase Date</label>
+            <Field label="Criticality" htmlFor="asset-criticality" hint="Critical assets can be prioritised in reports and schedules.">
+              <select
+                id="asset-criticality"
+                value={form.criticality}
+                onChange={(event) => update('criticality', event.target.value)}
+                className={selectClassName}
+                disabled={saving}
+              >
+                {PRIORITIES.map((value) => (
+                  <option key={value} value={value}>
+                    {PRIORITY_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Status" htmlFor="asset-status">
+              <select
+                id="asset-status"
+                value={form.status}
+                onChange={(event) => update('status', event.target.value)}
+                className={selectClassName}
+                disabled={saving}
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="retired">Retired</option>
+              </select>
+            </Field>
+
+            <Field label="Manufacturer" htmlFor="asset-manufacturer">
               <Input
-                id="purchase_date"
+                id="asset-manufacturer"
+                value={form.manufacturer}
+                onChange={(event) => update('manufacturer', event.target.value)}
+                disabled={saving}
+              />
+            </Field>
+
+            <Field label="Model" htmlFor="asset-model">
+              <Input
+                id="asset-model"
+                value={form.model}
+                onChange={(event) => update('model', event.target.value)}
+                disabled={saving}
+              />
+            </Field>
+
+            <Field label="Serial number" htmlFor="asset-serial">
+              <Input
+                id="asset-serial"
+                value={form.serial_number}
+                onChange={(event) => update('serial_number', event.target.value)}
+                disabled={saving}
+              />
+            </Field>
+
+            <Field label="Purchase date" htmlFor="asset-purchase-date">
+              <Input
+                id="asset-purchase-date"
                 type="date"
-                name="purchase_date"
-                value={formData.purchase_date}
-                onChange={handleChange}
-                disabled={loading}
+                value={form.purchase_date}
+                onChange={(event) => update('purchase_date', event.target.value)}
+                disabled={saving}
               />
-            </div>
+            </Field>
 
-            <div className="md:col-span-2">
-              <label htmlFor="notes" className="block text-sm font-medium mb-2">Notes</label>
-              <textarea
-                id="notes"
-                name="notes"
-                placeholder="Additional information about this asset..."
-                value={formData.notes}
-                onChange={handleChange}
-                disabled={loading}
-                rows={4}
-                className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            <Field label="Purchase cost (USD)" htmlFor="asset-purchase-cost">
+              <Input
+                id="asset-purchase-cost"
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.purchase_cost}
+                onChange={(event) => update('purchase_cost', event.target.value)}
+                placeholder="0.00"
+                disabled={saving}
               />
-            </div>
+            </Field>
           </div>
 
-          {error && (
-            <div role="alert" className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm">
-              {error}
-            </div>
-          )}
+          <Field label="Notes" htmlFor="asset-notes">
+            <Textarea
+              id="asset-notes"
+              value={form.notes}
+              onChange={(event) => update('notes', event.target.value)}
+              placeholder="Warranty info, quirks, spare parts to keep on hand…"
+              rows={3}
+              disabled={saving}
+            />
+          </Field>
 
-          <div className="flex gap-3 justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.back()}
-              disabled={loading}
-            >
+          {error && <ErrorNotice message={error} />}
+
+          <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
+            <Button type="button" variant="outline" onClick={() => router.back()} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Asset'}
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Adding…' : 'Add asset'}
             </Button>
           </div>
         </form>

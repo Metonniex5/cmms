@@ -1,24 +1,29 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { signUpWithEmail } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { Field } from '@/components/shared/form'
+import { BrandMark } from '@/components/navigation/sidebar'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [organizationName, setOrganizationName] = useState('')
+  const [joinCode, setJoinCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const router = useRouter()
   const submitTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const lastSubmitTimeRef = useRef<number>(0)
+
+  const joining = joinCode.trim().length > 0
 
   const validateForm = (): boolean => {
     setError('')
@@ -31,8 +36,8 @@ export default function SignupPage() {
       setError('Email is required')
       return false
     }
-    if (!organizationName.trim()) {
-      setError('Organization name is required')
+    if (!joining && !organizationName.trim()) {
+      setError('Enter a workspace name, or a join code to join an existing team')
       return false
     }
     if (!password) {
@@ -45,7 +50,7 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     // Prevent spam submissions
     const now = Date.now()
     if (now - lastSubmitTimeRef.current < 1000) {
@@ -62,15 +67,17 @@ export default function SignupPage() {
     setLoading(true)
 
     try {
-      await signUpWithEmail(email, password, name, organizationName)
-      setSuccess('Account created successfully! Redirecting to login...')
-      
-      // Clear timeout if it exists
+      await signUpWithEmail(email, password, name, organizationName, joining ? joinCode : undefined)
+      setSuccess(
+        joining
+          ? 'Account created and joined the team! Redirecting to sign in…'
+          : 'Account created successfully! Redirecting to sign in…',
+      )
+
       if (submitTimeoutRef.current) {
         clearTimeout(submitTimeoutRef.current)
       }
-      
-      // Redirect after a short delay to show success message
+
       submitTimeoutRef.current = setTimeout(() => {
         router.push('/login')
       }, 2000)
@@ -82,111 +89,116 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-2xl">
-        <div className="p-8">
-          <div className="text-center mb-8">
-            <Image 
-              src="/taskloop-logo.png" 
-              alt="TaskLoop Logo" 
-              width={250} 
-              height={100}
-              priority
-              className="w-full h-auto mb-4"
-            />
-            <p className="text-muted-foreground">Create Your Account</p>
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+      <div className="w-full max-w-md">
+        <div className="mb-6 flex justify-center">
+          <BrandMark onDark={false} />
+        </div>
 
-          <form onSubmit={handleSignup} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Full Name</label>
+        <Card className="gap-0 p-6">
+          <h1 className="text-xl font-semibold text-foreground">Create your account</h1>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Start a new workspace for your site, or join your team with a join code from your admin.
+          </p>
+
+          <form onSubmit={handleSignup} className="mt-6 space-y-4">
+            <Field label="Full name" htmlFor="signup-name">
               <Input
+                id="signup-name"
                 type="text"
+                autoComplete="name"
                 placeholder="John Doe"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={loading}
-                aria-label="Full name"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Email</label>
+            <Field label="Email" htmlFor="signup-email">
               <Input
+                id="signup-email"
                 type="email"
+                autoComplete="email"
                 placeholder="you@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
-                aria-label="Email address"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Organization Name</label>
+            <Field label="Workspace name" htmlFor="signup-org" hint={joining ? 'Not needed when joining an existing team.' : undefined}>
               <Input
+                id="signup-org"
                 type="text"
-                placeholder="Acme Corp"
+                placeholder="Acme Manufacturing"
                 value={organizationName}
                 onChange={(e) => setOrganizationName(e.target.value)}
-                disabled={loading}
-                aria-label="Organization name"
+                disabled={loading || joining}
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Password</label>
+            <Field
+              label="Join code (optional)"
+              htmlFor="signup-code"
+              hint="Joining an existing team? Enter the 8-character code from your admin and you will join as a technician."
+            >
               <Input
+                id="signup-code"
+                type="text"
+                placeholder="e.g. 7K2M9QX4"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={8}
+                autoCapitalize="characters"
+                spellCheck={false}
+                className="font-mono uppercase tracking-widest"
+                disabled={loading}
+              />
+            </Field>
+
+            <Field label="Password" htmlFor="signup-password" hint="At least 8 characters, with an uppercase letter and a number.">
+              <Input
+                id="signup-password"
                 type="password"
+                autoComplete="new-password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
-                aria-label="Password"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                Min 8 chars, uppercase, number required
-              </p>
-            </div>
+            </Field>
 
             {error && (
-              <div 
+              <div
                 role="alert"
-                className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm animate-in fade-in"
+                className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
               >
                 {error}
               </div>
             )}
 
             {success && (
-              <div 
+              <div
                 role="status"
-                className="p-3 bg-green-50 border border-green-200 rounded-md text-green-700 text-sm animate-in fade-in"
+                className="rounded-md border border-success/25 bg-success/10 p-3 text-sm text-success"
               >
                 {success}
               </div>
             )}
 
-            <Button 
-              className="w-full" 
-              disabled={loading} 
-              type="submit"
-              aria-busy={loading}
-            >
-              {loading ? 'Creating Account...' : 'Create Account'}
+            <Button className="w-full" disabled={loading} type="submit" aria-busy={loading}>
+              {loading ? 'Creating account…' : joining ? 'Create account & join team' : 'Create account'}
             </Button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-border">
-            <p className="text-center text-sm text-muted-foreground mb-3">
-              Already have an account?
-            </p>
-            <Button variant="outline" className="w-full" onClick={() => router.push('/login')}>
-              Sign In
-            </Button>
+          <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
+            <span>Already have an account? </span>
+            <Link href="/login" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
     </div>
   )
 }

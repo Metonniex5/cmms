@@ -1,15 +1,26 @@
-import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Archivo, Inter } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
+import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+})
+
+const archivo = Archivo({
+  subsets: ['latin'],
+  variable: '--font-archivo',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
-  title: 'TaskLoop - Task Management Platform',
-  description: 'Professional Computerized Maintenance Management System for enterprise asset and maintenance tracking',
+  title: 'TaskLoop — Maintenance Operations',
+  description:
+    'TaskLoop is the maintenance operations platform for work orders, preventive maintenance, assets, and spare parts.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -30,16 +41,23 @@ export const metadata: Metadata = {
   },
 }
 
+export const viewport: Viewport = {
+  themeColor: '#1d2740',
+  width: 'device-width',
+  initialScale: 1,
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="bg-background">
+    <html lang="en" className={`${inter.variable} ${archivo.variable} bg-background`}>
       <body className="font-sans antialiased">
         <AuthProvider>
           {children}
+          <Toaster position="top-right" richColors closeButton />
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
