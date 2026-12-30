@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { ErrorNotice, PageHeader, PageLoading, SectionCard } from '@/components/shared/page-header'
 import { Field, selectClassName } from '@/components/shared/form'
 import { ConfirmButton } from '@/components/shared/confirm-button'
+import { Stagger, StaggerItem } from '@/components/motion/primitives'
 
 type OrgProfile = Pick<
   Organization,
@@ -300,7 +301,7 @@ export default function SettingsPage() {
         >
           <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar text-sidebar-foreground">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
@@ -341,11 +342,11 @@ export default function SettingsPage() {
         title="Team members"
         description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in this workspace.`}
       >
-        <ul className="divide-y divide-border">
+        <Stagger instant className="divide-y divide-border/70">
           {members.map((member) => {
             const isSelf = member.id === user.id
             return (
-              <li key={member.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <StaggerItem key={member.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground"
@@ -389,10 +390,10 @@ export default function SettingsPage() {
                     {ROLE_LABELS[member.role]}
                   </span>
                 )}
-              </li>
+              </StaggerItem>
             )
           })}
-        </ul>
+        </Stagger>
         <div className="border-t border-border px-5 py-3 text-xs leading-relaxed text-muted-foreground">
           Admins manage the workspace and roles. Supervisors plan and assign work. Technicians execute assigned work
           orders, log parts, and complete jobs. Viewers can follow progress and comment.

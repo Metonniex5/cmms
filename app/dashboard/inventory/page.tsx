@@ -13,6 +13,7 @@ import { EmptyState, ErrorNotice, PageHeader, PageLoading, SectionCard, StatCard
 import { AddPartDialog } from '@/components/inventory/add-part-dialog'
 import { StockAdjustDialog } from '@/components/inventory/stock-adjust-dialog'
 import { canManage, formatCurrency, formatNumber, formatRelative, personName } from '@/lib/format'
+import { AnimatedBar, Stagger, StaggerItem } from '@/components/motion/primitives'
 import { cn } from '@/lib/utils'
 
 type TxRow = InventoryTransaction & {
@@ -106,7 +107,7 @@ export default function InventoryPage() {
       {error && <ErrorNotice message={error.message} />}
 
       {items.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Parts tracked" value={formatNumber(stats.total)} icon={Package} />
           <StatCard
             label="Low stock"
@@ -121,7 +122,7 @@ export default function InventoryPage() {
             tone={stats.out > 0 ? 'danger' : 'default'}
           />
           <StatCard label="Stock value" value={formatCurrency(stats.value, { compact: true })} hint="On-hand quantity × unit cost" />
-        </div>
+        </Stagger>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -204,16 +205,17 @@ export default function InventoryPage() {
                 <span className="text-right">Value</span>
                 <span className="w-20" />
               </div>
-              <ul className="divide-y divide-border">
+              <Stagger key={`${query}-${lowOnly}`} instant className="divide-y divide-border/70">
                 {filtered.map((item) => {
                   const low = isLow(item)
                   const out = item.quantity_on_hand <= 0
                   const reorder = item.reorder_level ?? 0
                   const barWidth = reorder > 0 ? Math.min(100, Math.round(((item.quantity_on_hand ?? 0) / (reorder * 2)) * 100)) : 100
                   return (
-                    <li
+                    <StaggerItem
+                      as="li"
                       key={item.id}
-                      className="flex flex-col gap-2 px-4 py-3.5 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.55fr)_auto] md:items-center md:gap-4 md:px-5"
+                      className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-secondary/30 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.55fr)_minmax(0,0.55fr)_auto] md:items-center md:gap-4 md:px-5"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -223,7 +225,7 @@ export default function InventoryPage() {
                               Out of stock
                             </span>
                           ) : low ? (
-                            <span className="whitespace-nowrap rounded-full border border-warning/50 bg-warning/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-foreground">
+                            <span className="whitespace-nowrap rounded-full border border-warning/50 bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-foreground dark:text-warning">
                               Low stock
                             </span>
                           ) : null}
@@ -241,15 +243,11 @@ export default function InventoryPage() {
                           <span className="ml-1 text-xs text-muted-foreground">on hand</span>
                           <span className="ml-1.5 text-xs text-muted-foreground">· min {reorder}</span>
                         </p>
-                        <div className="mt-1.5 h-1.5 w-full max-w-32 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                          <div
-                            className={cn(
-                              'h-full rounded-full',
-                              out ? 'bg-destructive' : low ? 'bg-warning' : 'bg-success',
-                            )}
-                            style={{ width: `${Math.max(4, barWidth)}%` }}
-                          />
-                        </div>
+                        <AnimatedBar
+                          value={Math.max(4, barWidth)}
+                          className="mt-1.5 w-full max-w-32"
+                          barClassName={out ? 'bg-destructive' : low ? 'bg-warning' : 'bg-success'}
+                        />
                       </div>
 
                       <span className="whitespace-nowrap text-sm tabular-nums text-foreground md:text-right">
@@ -267,10 +265,10 @@ export default function InventoryPage() {
                           </Button>
                         )}
                       </div>
-                    </li>
+                    </StaggerItem>
                   )
                 })}
-              </ul>
+              </Stagger>
             </Card>
           )}
         </div>
@@ -285,9 +283,9 @@ export default function InventoryPage() {
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-border">
+              <Stagger instant className="divide-y divide-border/70">
                 {transactions.map((tx) => (
-                  <li key={tx.id} className="flex items-start gap-3 px-5 py-3">
+                  <StaggerItem as="li" key={tx.id} className="flex items-start gap-3 px-5 py-3">
                     <span
                       className={cn(
                         'mt-0.5 shrink-0 font-mono text-sm font-semibold tabular-nums',
@@ -314,9 +312,9 @@ export default function InventoryPage() {
                         {tx.actor ? personName(tx.actor, 'Team member') : 'System'} · {formatRelative(tx.created_at)}
                       </p>
                     </div>
-                  </li>
+                  </StaggerItem>
                 ))}
-              </ul>
+              </Stagger>
             )}
           </SectionCard>
         </div>

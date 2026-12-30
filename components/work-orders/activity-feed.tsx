@@ -1,5 +1,8 @@
+'use client'
+
 import Link from 'next/link'
 import { CheckCircle2, Package, PenLine, PlusCircle, type LucideIcon } from 'lucide-react'
+import { motion } from 'motion/react'
 import { SOURCE_LABELS, formatRelative } from '@/lib/format'
 import type { WorkOrderActivity } from '@/lib/supabase'
 
@@ -29,7 +32,7 @@ export function ActivityFeed({ items, emptyLabel = 'No activity yet.' }: { items
 
   return (
     <ol className="space-y-4 px-5 py-4">
-      {items.map((entry) => {
+      {items.map((entry, index) => {
         const Icon = icons[entry.event_type] ?? PenLine
         let verb = verbs[entry.event_type] ?? entry.event_type.replace(/_/g, ' ')
         if (entry.event_type === 'created' && entry.detail && SOURCE_LABELS[entry.detail]) {
@@ -37,8 +40,14 @@ export function ActivityFeed({ items, emptyLabel = 'No activity yet.' }: { items
         }
         const actor = entry.actor ? entry.actor.full_name || entry.actor.email : null
         return (
-          <li key={entry.id} className="flex gap-3">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
+          <motion.li
+            key={entry.id}
+            className="flex gap-3"
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, delay: index * 0.04, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
               <Icon className="h-3 w-3" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
@@ -63,7 +72,7 @@ export function ActivityFeed({ items, emptyLabel = 'No activity yet.' }: { items
                 )}
               </p>
             </div>
-          </li>
+          </motion.li>
         )
       })}
     </ol>

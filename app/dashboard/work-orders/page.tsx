@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { CalendarClock, ClipboardList, Plus, Search, X } from 'lucide-react'
+import { LayoutGroup, motion } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,6 +13,8 @@ import type { Priority, User, WorkOrder, WorkOrderStatus } from '@/lib/supabase'
 import { DueLabel, PriorityBadge, StatusBadge } from '@/components/shared/badges'
 import { EmptyState, ErrorNotice, PageHeader, PageLoading } from '@/components/shared/page-header'
 import { selectCompactClassName } from '@/components/shared/form'
+import { SPRING_SNAPPY, Stagger, StaggerItem } from '@/components/motion/primitives'
+import { cn } from '@/lib/utils'
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -47,6 +50,7 @@ export default function WorkOrdersPage() {
   const [priority, setPriority] = useState<Priority | 'all'>('all')
   const [mine, setMine] = useState(false)
   const [query, setQuery] = useState('')
+  const statusGroupId = useId()
 
   const rows = useMemo(() => data ?? [], [data])
 
@@ -114,30 +118,45 @@ export default function WorkOrdersPage() {
 
       <div className="space-y-3">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by status">
-          {filterStatuses.map((value) => {
-            const active = status === value
-            const label = value === 'all' ? 'All' : STATUS_LABELS[value]
-            const count = counts[value] ?? 0
-            return (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setStatus(value)}
-                className={
-                  active
-                    ? 'inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground'
-                    : 'inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
-                }
-              >
-                {label}
-                <span className={active ? 'text-primary-foreground/70 tabular-nums' : 'text-muted-foreground/70 tabular-nums'}>
-                  {count}
-                </span>
-              </button>
-            )
-          })}
+          <LayoutGroup id={statusGroupId}>
+            {filterStatuses.map((value) => {
+              const active = status === value
+              const label = value === 'all' ? 'All' : STATUS_LABELS[value]
+              const count = counts[value] ?? 0
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatus(value)}
+                  className={cn(
+                    'relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                    active
+                      ? 'text-primary-foreground'
+                      : 'border border-border bg-card/60 text-muted-foreground hover:border-primary/30 hover:text-foreground',
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={`${statusGroupId}-pill`}
+                      className="absolute inset-0 rounded-lg bg-primary"
+                      transition={SPRING_SNAPPY}
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                  <span
+                    className={cn(
+                      'relative z-10 tabular-nums',
+                      active ? 'text-primary-foreground/75' : 'text-muted-foreground/70',
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              )
+            })}
+          </LayoutGroup>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -224,12 +243,12 @@ export default function WorkOrdersPage() {
         </Card>
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
-          <ul className="divide-y divide-border">
+          <Stagger key={`${status}-${priority}-${mine}-${query}`} instant className="divide-y divide-border/70">
             {filtered.map((wo) => (
-              <li key={wo.id}>
+              <StaggerItem as="li" key={wo.id}>
                 <Link
                   href={`/dashboard/work-orders/${wo.id}`}
-                  className="group block px-4 py-3.5 transition-colors hover:bg-muted/50 md:px-5"
+                  className="group block px-4 py-3.5 transition-colors hover:bg-secondary/40 md:px-5"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
@@ -271,9 +290,9 @@ export default function WorkOrdersPage() {
                     </div>
                   </div>
                 </Link>
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </Stagger>
         </Card>
       )}
     </div>

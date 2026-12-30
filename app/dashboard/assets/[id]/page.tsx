@@ -28,6 +28,7 @@ import { CriticalityBadge, DueLabel, PriorityBadge, StatusBadge } from '@/compon
 import { EmptyState, ErrorNotice, PageLoading, SectionCard, StatCard } from '@/components/shared/page-header'
 import { MetaRow } from '@/components/shared/form'
 import { AssetLabelDialog } from '@/components/assets/asset-label-dialog'
+import { Stagger } from '@/components/motion/primitives'
 
 type AssetDetailData = {
   asset: Asset & { parent: { id: string; name: string } | null }
@@ -175,7 +176,7 @@ export default function AssetDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="Open work orders"
           value={openOrders.length}
@@ -199,7 +200,7 @@ export default function AssetDetailPage() {
               : 'No maintenance logged yet'
           }
         />
-      </div>
+      </Stagger>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">

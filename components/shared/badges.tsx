@@ -12,8 +12,8 @@ const base =
   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] leading-4'
 
 const statusStyles: Record<WorkOrderStatus, string> = {
-  open: 'border-primary/25 bg-primary/10 text-primary',
-  in_progress: 'border-warning/50 bg-warning/25 text-accent-foreground',
+  open: 'border-primary/30 bg-primary/10 text-primary',
+  in_progress: 'border-warning/40 bg-warning/15 text-accent-foreground dark:text-warning',
   on_hold: 'border-border bg-secondary text-secondary-foreground',
   completed: 'border-success/25 bg-success/10 text-success',
   cancelled: 'border-border bg-transparent text-muted-foreground',
@@ -22,7 +22,10 @@ const statusStyles: Record<WorkOrderStatus, string> = {
 export function StatusBadge({ status, className }: { status: WorkOrderStatus; className?: string }) {
   return (
     <span className={cn(base, statusStyles[status] ?? statusStyles.open, className)}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+      <span
+        className={cn('h-1.5 w-1.5 rounded-full bg-current', status === 'in_progress' && 'animate-pulse')}
+        aria-hidden="true"
+      />
       {STATUS_LABELS[status] ?? status}
     </span>
   )
@@ -30,7 +33,7 @@ export function StatusBadge({ status, className }: { status: WorkOrderStatus; cl
 
 const priorityStyles: Record<Priority, string> = {
   critical: 'border-destructive/25 bg-destructive/10 text-destructive',
-  high: 'border-warning/50 bg-warning/30 text-accent-foreground',
+  high: 'border-warning/40 bg-warning/15 text-accent-foreground dark:text-warning',
   medium: 'border-border bg-secondary text-secondary-foreground',
   low: 'border-border bg-transparent text-muted-foreground',
 }
@@ -60,8 +63,8 @@ export function CriticalityBadge({ criticality, className }: { criticality: Prio
 }
 
 const requestStyles: Record<RequestStatus, string> = {
-  pending: 'border-warning/50 bg-warning/25 text-accent-foreground',
-  approved: 'border-primary/25 bg-primary/10 text-primary',
+  pending: 'border-warning/40 bg-warning/15 text-accent-foreground dark:text-warning',
+  approved: 'border-primary/30 bg-primary/10 text-primary',
   converted: 'border-success/25 bg-success/10 text-success',
   declined: 'border-border bg-transparent text-muted-foreground',
 }
@@ -102,7 +105,7 @@ export function DueLabel({
       className={cn(
         'text-xs font-medium tabular-nums',
         meta.tone === 'danger' && 'text-destructive',
-        meta.tone === 'warning' && 'text-accent-foreground',
+        meta.tone === 'warning' && 'text-accent-foreground dark:text-warning',
         meta.tone === 'muted' && 'text-muted-foreground',
         meta.tone === 'success' && 'text-success',
         className,

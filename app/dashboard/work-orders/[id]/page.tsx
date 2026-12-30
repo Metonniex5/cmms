@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
+import { motion } from 'motion/react'
 import {
   ArrowLeft,
   CalendarClock,
@@ -55,6 +56,7 @@ import { WorkOrderChecklist } from '@/components/work-orders/work-order-checklis
 import { WorkOrderParts } from '@/components/work-orders/work-order-parts'
 import { WorkOrderComments } from '@/components/work-orders/work-order-comments'
 import { CompleteWorkOrderDialog, type CompletionValues } from '@/components/work-orders/complete-work-order-dialog'
+import { EASE_OUT, Reveal } from '@/components/motion/primitives'
 
 type Person = { full_name: string | null; email: string } | null
 
@@ -219,7 +221,14 @@ export default function WorkOrderDetailPage() {
         Work orders
       </Link>
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: EASE_OUT }}
+        className="card-surface relative overflow-hidden rounded-2xl border border-border/80 bg-card p-5 md:p-6"
+      >
+        <div className="bg-grid-fade pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs font-semibold text-muted-foreground">{wo.wo_number}</span>
@@ -335,7 +344,8 @@ export default function WorkOrderDetailPage() {
             </>
           )}
         </div>
-      </div>
+        </div>
+      </motion.div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
@@ -400,7 +410,7 @@ export default function WorkOrderDetailPage() {
           </SectionCard>
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <Reveal className="min-w-0 space-y-6" delay={0.06}>
           <SectionCard title="Details">
             <dl className="divide-y divide-border px-5 py-1">
               <MetaRow label="Asset">
@@ -549,7 +559,7 @@ export default function WorkOrderDetailPage() {
           <SectionCard title="Activity" bodyClassName="py-1">
             <ActivityFeed items={activity} />
           </SectionCard>
-        </div>
+        </Reveal>
       </div>
 
       <CompleteWorkOrderDialog

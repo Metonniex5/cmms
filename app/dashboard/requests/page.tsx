@@ -1,13 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Inbox, Plus } from 'lucide-react'
+import { LayoutGroup, motion } from 'motion/react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import type { Asset, User, WorkRequest } from '@/lib/supabase'
 import { useOrgQuery } from '@/lib/hooks'
 import { friendlyError } from '@/lib/errors'
+import { OPEN_NEW_REQUEST_EVENT, consumePendingNewRequest } from '@/lib/command-events'
 import { REQUEST_STATUS_LABELS, canManage, formatRelative, personName } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -16,6 +18,8 @@ import { EmptyState, ErrorNotice, PageHeader, PageLoading } from '@/components/s
 import { ConfirmButton } from '@/components/shared/confirm-button'
 import { NewRequestDialog } from '@/components/requests/new-request-dialog'
 import { ConvertRequestDialog } from '@/components/requests/convert-request-dialog'
+import { SPRING_SNAPPY, Stagger, StaggerItem } from '@/components/motion/primitives'
+import { cn } from '@/lib/utils'
 
 type RequestRow = WorkRequest & {
   asset: { name: string } | null
@@ -65,6 +69,16 @@ export default function RequestsPage() {
   const isManager = canManage(user?.role)
   const activeStatus = status ?? (isManager ? 'pending' : 'all')
   const rows = useMemo(() => data?.requests ?? [], [data])
+  const tabGroupId = useId()
+
+  useEffect(() => {
+    const openRequest = () => {
+      if (consumePendingNewRequest()) setCreating(true)
+    }
+    openRequest()
+    window.addEventListener(OPEN_NEW_REQUEST_EVENT, openRequest)
+    return () => window.removeEventListener(OPEN_NEW_REQUEST_EVENT, openRequest)
+  }, [])
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: rows.length }
@@ -107,28 +121,43 @@ export default function RequestsPage() {
       {error && <ErrorNotice message={error.message} />}
 
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter requests">
-        {tabs.map((tab) => {
-          const active = activeStatus === tab.value
-          return (
-            <button
-              key={tab.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setStatus(tab.value)}
-              className={
-                active
-                  ? 'inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground'
-                  : 'inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
-              }
-            >
-              {tab.label}
-              <span className={active ? 'tabular-nums text-primary-foreground/70' : 'tabular-nums text-muted-foreground/70'}>
-                {counts[tab.value] ?? 0}
-              </span>
-            </button>
-          )
-        })}
+        <LayoutGroup id={tabGroupId}>
+          {tabs.map((tab) => {
+            const active = activeStatus === tab.value
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatus(tab.value)}
+                className={cn(
+                  'relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                  active
+                    ? 'text-primary-foreground'
+                    : 'border border-border bg-card/60 text-muted-foreground hover:border-primary/30 hover:text-foreground',
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={`${tabGroupId}-pill`}
+                    className="absolute inset-0 rounded-lg bg-primary"
+                    transition={SPRING_SNAPPY}
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+                <span
+                  className={cn(
+                    'relative z-10 tabular-nums',
+                    active ? 'text-primary-foreground/75' : 'text-muted-foreground/70',
+                  )}
+                >
+                  {counts[tab.value] ?? 0}
+                </span>
+              </button>
+            )
+          })}
+        </LayoutGroup>
       </div>
 
       {isLoading ? (
@@ -161,9 +190,13 @@ export default function RequestsPage() {
         </Card>
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
-          <ul className="divide-y divide-border">
+          <Stagger key={activeStatus} instant className="divide-y divide-border/70">
             {filtered.map((request) => (
-              <li key={request.id} className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-start md:justify-between md:px-5">
+              <StaggerItem
+                as="li"
+                key={request.id}
+                className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-secondary/30 md:flex-row md:items-start md:justify-between md:px-5"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-muted-foreground">
@@ -218,9 +251,9 @@ export default function RequestsPage() {
                     <span className="text-xs text-muted-foreground">Waiting for a supervisor</span>
                   ) : null}
                 </div>
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </Stagger>
         </Card>
       )}
 

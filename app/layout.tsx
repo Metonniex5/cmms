@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import { Archivo, Inter } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
+import { ThemeProvider } from '@/components/theme-provider'
+import { MotionProvider } from '@/components/motion/primitives'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 
@@ -18,7 +20,11 @@ const archivo = Archivo({
 })
 
 export const metadata: Metadata = {
-  title: 'TaskLoop — Maintenance Operations',
+  title: {
+    default: 'TaskLoop — Maintenance Operations',
+    template: '%s · TaskLoop',
+  },
+  applicationName: 'TaskLoop',
   description:
     'TaskLoop is the maintenance operations platform for work orders, preventive maintenance, assets, and spare parts.',
   generator: 'v0.app',
@@ -42,7 +48,10 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#1d2740',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f7fb' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1020' },
+  ],
   width: 'device-width',
   initialScale: 1,
 }
@@ -53,12 +62,21 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${archivo.variable} bg-background`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${archivo.variable} bg-background`}
+    >
       <body className="font-sans antialiased">
-        <AuthProvider>
-          {children}
-          <Toaster position="top-right" richColors closeButton />
-        </AuthProvider>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
+          <MotionProvider>
+            <AuthProvider>
+              {children}
+              <Toaster position="top-right" richColors closeButton />
+            </AuthProvider>
+          </MotionProvider>
+        </ThemeProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

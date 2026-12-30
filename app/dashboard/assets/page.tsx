@@ -14,6 +14,7 @@ import { EmptyState, ErrorNotice, PageHeader, PageLoading, StatCard } from '@/co
 import { selectCompactClassName } from '@/components/shared/form'
 import { AssetLabelDialog } from '@/components/assets/asset-label-dialog'
 import { canManage, formatDate, formatNumber } from '@/lib/format'
+import { Stagger, StaggerItem } from '@/components/motion/primitives'
 
 type AssetRow = Asset & { openWorkOrders: number; activeSchedules: number }
 
@@ -111,7 +112,7 @@ export default function AssetsPage() {
       {error && <ErrorNotice message={error.message} />}
 
       {assets.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Active assets" value={formatNumber(stats.active)} icon={Factory} />
           <StatCard
             label="High / critical"
@@ -120,7 +121,7 @@ export default function AssetsPage() {
           />
           <StatCard label="Open work on assets" value={formatNumber(stats.openWork)} icon={ClipboardList} />
           <StatCard label="Active PM schedules" value={formatNumber(stats.schedules)} icon={CalendarClock} />
-        </div>
+        </Stagger>
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -196,12 +197,12 @@ export default function AssetsPage() {
         </Card>
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
-          <ul className="divide-y divide-border">
+          <Stagger key={`${query}-${status}`} instant className="divide-y divide-border/70">
             {filtered.map((asset) => (
-              <li key={asset.id}>
+              <StaggerItem as="li" key={asset.id}>
                 <Link
                   href={`/dashboard/assets/${asset.id}`}
-                  className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/50 md:px-5"
+                  className="group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-secondary/40 md:px-5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -236,11 +237,11 @@ export default function AssetsPage() {
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                 </Link>
-              </li>
+              </StaggerItem>
             ))}
-          </ul>
+          </Stagger>
         </Card>
       )}
 

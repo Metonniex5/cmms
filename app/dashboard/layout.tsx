@@ -1,11 +1,14 @@
 'use client'
 
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { loginHref } from '@/lib/redirect'
-import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
 import { Sidebar } from '@/components/navigation/sidebar'
 import { Header } from '@/components/navigation/header'
+import { CommandMenu } from '@/components/navigation/command-menu'
+import { PageTransition } from '@/components/motion/primitives'
+import { BootScreen } from '@/components/shared/boot-screen'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
@@ -19,14 +22,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [user, loading, router])
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-[3px] border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Loading your workspace…</p>
-        </div>
-      </div>
-    )
+    return <BootScreen label="Loading your workspace…" />
   }
 
   if (!user) {
@@ -34,14 +30,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="relative flex h-screen overflow-hidden bg-background">
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <Header user={user} />
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8 md:py-8">{children}</div>
+        <main className="scrollbar-slim relative flex-1 overflow-y-auto">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-80 overflow-hidden" aria-hidden="true">
+            <div className="absolute inset-0 bg-grid-fade opacity-60" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+            <div className="absolute top-0 h-px w-1/3 animate-beam bg-gradient-to-r from-transparent via-primary to-transparent" />
+          </div>
+          <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-6 md:px-8 md:py-8">
+            <PageTransition>{children}</PageTransition>
+          </div>
         </main>
       </div>
+      <CommandMenu />
     </div>
   )
 }

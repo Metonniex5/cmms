@@ -3,13 +3,15 @@
 import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { signUpWithEmail } from '@/lib/auth'
 import { loginHref, safeNextPath } from '@/lib/redirect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/shared/form'
-import { BrandMark } from '@/components/navigation/sidebar'
+import { AuthFrame } from '@/components/auth/auth-frame'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -95,116 +97,134 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <BrandMark onDark={false} />
-        </div>
+    <AuthFrame>
+      <Card className="gap-0 p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Get started</p>
+        <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-foreground">Create your account</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+          Start a new workspace for your site, or join your team with a join code from your admin.
+        </p>
 
-        <Card className="gap-0 p-6">
-          <h1 className="text-xl font-semibold text-foreground">Create your account</h1>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Start a new workspace for your site, or join your team with a join code from your admin.
-          </p>
+        <form onSubmit={handleSignup} className="mt-6 space-y-4">
+          <Field label="Full name" htmlFor="signup-name">
+            <Input
+              id="signup-name"
+              type="text"
+              autoComplete="name"
+              placeholder="John Doe"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={loading}
+            />
+          </Field>
 
-          <form onSubmit={handleSignup} className="mt-6 space-y-4">
-            <Field label="Full name" htmlFor="signup-name">
-              <Input
-                id="signup-name"
-                type="text"
-                autoComplete="name"
-                placeholder="John Doe"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                disabled={loading}
-              />
-            </Field>
+          <Field label="Email" htmlFor="signup-email">
+            <Input
+              id="signup-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
+            />
+          </Field>
 
-            <Field label="Email" htmlFor="signup-email">
-              <Input
-                id="signup-email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={loading}
-              />
-            </Field>
+          <Field
+            label="Workspace name"
+            htmlFor="signup-org"
+            hint={joining ? 'Not needed when joining an existing team.' : undefined}
+          >
+            <Input
+              id="signup-org"
+              type="text"
+              placeholder="Acme Manufacturing"
+              value={organizationName}
+              onChange={(e) => setOrganizationName(e.target.value)}
+              disabled={loading || joining}
+            />
+          </Field>
 
-            <Field label="Workspace name" htmlFor="signup-org" hint={joining ? 'Not needed when joining an existing team.' : undefined}>
-              <Input
-                id="signup-org"
-                type="text"
-                placeholder="Acme Manufacturing"
-                value={organizationName}
-                onChange={(e) => setOrganizationName(e.target.value)}
-                disabled={loading || joining}
-              />
-            </Field>
+          <Field
+            label="Join code (optional)"
+            htmlFor="signup-code"
+            hint="Joining an existing team? Enter the 8-character code from your admin and you will join as a technician."
+          >
+            <Input
+              id="signup-code"
+              type="text"
+              placeholder="e.g. 7K2M9QX4"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              maxLength={8}
+              autoCapitalize="characters"
+              spellCheck={false}
+              className="font-mono uppercase tracking-widest"
+              disabled={loading}
+            />
+          </Field>
 
-            <Field
-              label="Join code (optional)"
-              htmlFor="signup-code"
-              hint="Joining an existing team? Enter the 8-character code from your admin and you will join as a technician."
-            >
-              <Input
-                id="signup-code"
-                type="text"
-                placeholder="e.g. 7K2M9QX4"
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                maxLength={8}
-                autoCapitalize="characters"
-                spellCheck={false}
-                className="font-mono uppercase tracking-widest"
-                disabled={loading}
-              />
-            </Field>
+          <Field label="Password" htmlFor="signup-password" hint="At least 8 characters, with an uppercase letter and a number.">
+            <Input
+              id="signup-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
+            />
+          </Field>
 
-            <Field label="Password" htmlFor="signup-password" hint="At least 8 characters, with an uppercase letter and a number.">
-              <Input
-                id="signup-password"
-                type="password"
-                autoComplete="new-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={loading}
-              />
-            </Field>
-
+          <AnimatePresence initial={false}>
             {error && (
-              <div
+              <motion.div
+                key="signup-error"
                 role="alert"
-                className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                initial={{ opacity: 0, height: 0, y: -4 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
               >
-                {error}
-              </div>
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              </motion.div>
             )}
+          </AnimatePresence>
 
+          <AnimatePresence initial={false}>
             {success && (
-              <div
+              <motion.div
+                key="signup-success"
                 role="status"
-                className="rounded-md border border-success/25 bg-success/10 p-3 text-sm text-success"
+                initial={{ opacity: 0, height: 0, y: -4 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
               >
-                {success}
-              </div>
+                <div className="rounded-lg border border-success/25 bg-success/10 p-3 text-sm text-success">
+                  {success}
+                </div>
+              </motion.div>
             )}
+          </AnimatePresence>
 
-            <Button className="w-full" disabled={loading} type="submit" aria-busy={loading}>
-              {loading ? 'Creating account…' : joining ? 'Create account & join team' : 'Create account'}
-            </Button>
-          </form>
+          <Button className="w-full" disabled={loading} type="submit" aria-busy={loading}>
+            {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {loading ? 'Creating account…' : joining ? 'Create account & join team' : 'Create account'}
+          </Button>
+        </form>
 
-          <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
-            <span>Already have an account? </span>
-            <Link href={loginHref(nextPath)} className="font-medium text-primary hover:underline">
-              Sign in
-            </Link>
-          </div>
-        </Card>
-      </div>
-    </div>
+        <div className="mt-6 border-t border-border/70 pt-4 text-center text-sm text-muted-foreground">
+          <span>Already have an account? </span>
+          <Link href={loginHref(nextPath)} className="font-medium text-primary hover:underline">
+            Sign in
+          </Link>
+        </div>
+      </Card>
+    </AuthFrame>
   )
 }

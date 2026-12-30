@@ -22,6 +22,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorNotice, PageHeader, PageLoading, SectionCard, StatCard } from '@/components/shared/page-header'
 import { ConfirmButton } from '@/components/shared/confirm-button'
 import { PmScheduleDialog } from '@/components/pm/pm-schedule-dialog'
+import { Stagger, StaggerItem } from '@/components/motion/primitives'
 import { cn } from '@/lib/utils'
 
 type PmRow = PmSchedule & {
@@ -58,8 +59,8 @@ function dueTone(nextDue: string, active: boolean): { text: string; className: s
   if (!active) return { text: 'Paused', className: 'text-muted-foreground' }
   if (days === null) return { text: formatDate(nextDue), className: 'text-muted-foreground' }
   if (days < 0) return { text: `Due ${Math.abs(days)}d ago`, className: 'text-destructive font-medium' }
-  if (days === 0) return { text: 'Due today', className: 'text-accent-foreground font-medium' }
-  if (days <= 7) return { text: `Due in ${days}d`, className: 'text-accent-foreground font-medium' }
+  if (days === 0) return { text: 'Due today', className: 'text-accent-foreground dark:text-warning font-medium' }
+  if (days <= 7) return { text: `Due in ${days}d`, className: 'text-accent-foreground dark:text-warning font-medium' }
   return { text: `Due ${formatDate(nextDue)}`, className: 'text-muted-foreground' }
 }
 
@@ -162,7 +163,7 @@ export default function PreventiveMaintenancePage() {
       {error && <ErrorNotice message={error.message} />}
 
       {schedules.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Active schedules" value={stats.active} icon={CalendarClock} />
           <StatCard
             label="Due within 7 days"
@@ -177,7 +178,7 @@ export default function PreventiveMaintenancePage() {
             tone={stats.overdue > 0 ? 'danger' : 'success'}
           />
           <StatCard label="Generated this month" value={stats.generatedThisMonth} />
-        </div>
+        </Stagger>
       )}
 
       {isLoading ? (
@@ -206,11 +207,12 @@ export default function PreventiveMaintenancePage() {
           />
         </Card>
       ) : (
-        <SectionCard title="Schedules" description="Ordered by next due date." bodyClassName="divide-y divide-border">
+        <SectionCard title="Schedules" description="Ordered by next due date.">
+          <Stagger instant className="divide-y divide-border/70">
           {schedules.map((schedule) => {
             const tone = dueTone(schedule.next_due_date, schedule.is_active)
             return (
-              <div key={schedule.id} className="flex flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-5">
+              <StaggerItem key={schedule.id} className={cn('flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-secondary/20 md:flex-row md:items-center md:justify-between md:px-5', !schedule.is_active && 'opacity-70')}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-[15px] font-medium text-foreground">{schedule.title}</h3>
@@ -294,9 +296,10 @@ export default function PreventiveMaintenancePage() {
                     />
                   </div>
                 )}
-              </div>
+              </StaggerItem>
             )
           })}
+          </Stagger>
         </SectionCard>
       )}
 

@@ -19,6 +19,7 @@ import {
 import { Card } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { EmptyState, ErrorNotice, PageHeader, PageLoading, SectionCard, StatCard } from '@/components/shared/page-header'
+import { AnimatedBar, AnimatedValue, Reveal, Stagger } from '@/components/motion/primitives'
 
 type ReportWorkOrder = Pick<
   WorkOrder,
@@ -230,7 +231,7 @@ export default function ReportsPage() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <StatCard
               label="Completed (30 days)"
               value={metrics.completedLast30}
@@ -273,9 +274,9 @@ export default function ReportsPage() {
               tone={metrics.overduePm > 0 ? 'danger' : 'default'}
               icon={Clock}
             />
-          </div>
+          </Stagger>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Reveal className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <SectionCard
               title="Completed work orders"
               description="Last 6 months, split into planned work and reactive repairs."
@@ -309,20 +310,18 @@ export default function ReportsPage() {
               description="Work orders created in the last 90 days."
             >
               <div className="space-y-4 px-5 py-5">
-                {metrics.typeMix.map((entry) => (
+                {metrics.typeMix.map((entry, index) => (
                   <div key={entry.type}>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-foreground">{entry.label}</span>
                       <span className="font-medium tabular-nums text-foreground">{entry.count}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                      <div
-                        className={
-                          entry.type === 'corrective' ? 'h-full rounded-full bg-chart-2' : 'h-full rounded-full bg-chart-3'
-                        }
-                        style={{ width: `${Math.round((entry.count / maxTypeCount) * 100)}%` }}
-                      />
-                    </div>
+                    <AnimatedBar
+                      value={Math.round((entry.count / maxTypeCount) * 100)}
+                      delay={index * 0.06}
+                      className="mt-1.5"
+                      barClassName={entry.type === 'corrective' ? 'bg-chart-2' : 'bg-chart-3'}
+                    />
                   </div>
                 ))}
                 <div className="border-t border-border pt-4 text-sm text-muted-foreground">
@@ -339,9 +338,9 @@ export default function ReportsPage() {
                 </div>
               </div>
             </SectionCard>
-          </div>
+          </Reveal>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <Reveal className="grid gap-6 lg:grid-cols-2">
             <SectionCard
               title="Maintenance spend by asset"
               description="Completed work in the last 90 days (labor + parts)."
@@ -351,9 +350,9 @@ export default function ReportsPage() {
                   No completed work on assets in the last 90 days.
                 </p>
               ) : (
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-border/70">
                   {metrics.topAssets.map((asset) => (
-                    <li key={asset.name} className="flex items-center justify-between gap-3 px-5 py-3">
+                    <li key={asset.name} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-secondary/30">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">{asset.name}</p>
                         <p className="text-xs text-muted-foreground">
@@ -378,9 +377,9 @@ export default function ReportsPage() {
                   No work orders have been assigned to team members yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-border">
+                <ul className="divide-y divide-border/70">
                   {metrics.team.map((member) => (
-                    <li key={member.name} className="flex items-center justify-between gap-3 px-5 py-3">
+                    <li key={member.name} className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-secondary/30">
                       <p className="min-w-0 truncate text-sm font-medium text-foreground">{member.name}</p>
                       <div className="flex shrink-0 items-center gap-4 text-xs text-muted-foreground">
                         <span>
@@ -395,22 +394,24 @@ export default function ReportsPage() {
                 </ul>
               )}
             </SectionCard>
-          </div>
+          </Reveal>
 
-          <SectionCard title="Open work by priority" description="Current backlog across the team.">
-            <div className="grid grid-cols-2 divide-border md:grid-cols-4 md:divide-x">
-              {metrics.priorityCounts.map((entry) => (
-                <div key={entry.priority} className="px-5 py-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    {entry.label}
-                  </p>
-                  <p className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-foreground">
-                    {formatNumber(entry.open)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </SectionCard>
+          <Reveal>
+            <SectionCard title="Open work by priority" description="Current backlog across the team.">
+              <div className="grid grid-cols-2 divide-border md:grid-cols-4 md:divide-x">
+                {metrics.priorityCounts.map((entry) => (
+                  <div key={entry.priority} className="px-5 py-4">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                      {entry.label}
+                    </p>
+                    <p className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-foreground">
+                      <AnimatedValue value={formatNumber(entry.open)} />
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </Reveal>
         </>
       )}
     </div>
