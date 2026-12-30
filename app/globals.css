@@ -176,3 +176,36 @@
   background-image: radial-gradient(color-mix(in oklab, var(--foreground) 9%, transparent) 1px, transparent 1px);
   background-size: 16px 16px;
 }
+
+/* Asset labels are portaled to <body> and only shown when printing. */
+.asset-label-print-root {
+  display: none;
+}
+
+@page {
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body > *:not(.asset-label-print-root) {
+    display: none !important;
+  }
+
+  .asset-label-print-root {
+    display: block !important;
+  }
+
+  .asset-label-print-root .asset-label {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

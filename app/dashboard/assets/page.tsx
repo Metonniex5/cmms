@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarClock, ChevronRight, ClipboardList, Factory, Plus, Search } from 'lucide-react'
+import { CalendarClock, ChevronRight, ClipboardList, Factory, Plus, QrCode, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,6 +12,7 @@ import type { Asset, User } from '@/lib/supabase'
 import { CriticalityBadge } from '@/components/shared/badges'
 import { EmptyState, ErrorNotice, PageHeader, PageLoading, StatCard } from '@/components/shared/page-header'
 import { selectCompactClassName } from '@/components/shared/form'
+import { AssetLabelDialog } from '@/components/assets/asset-label-dialog'
 import { canManage, formatDate, formatNumber } from '@/lib/format'
 
 type AssetRow = Asset & { openWorkOrders: number; activeSchedules: number }
@@ -55,6 +56,7 @@ export default function AssetsPage() {
   const { data, error, isLoading, user } = useOrgQuery('assets', loadAssets)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'all' | Asset['status']>('all')
+  const [labelsOpen, setLabelsOpen] = useState(false)
 
   const assets = useMemo(() => data?.assets ?? [], [data])
   const isManager = canManage(user?.role)
@@ -85,16 +87,24 @@ export default function AssetsPage() {
       <PageHeader
         eyebrow="Assets & parts"
         title="Assets"
-        description="Equipment, buildings, and vehicles under maintenance. Open an asset to see its work orders, schedules, and service history."
+        description="Equipment, buildings, and vehicles under maintenance. Open an asset to see its work orders, schedules, and service history — or print a QR label that scans straight to its record."
         actions={
-          isManager ? (
-            <Link href="/dashboard/assets/new">
-              <Button>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add asset
+          <>
+            {assets.length > 0 && (
+              <Button variant="outline" onClick={() => setLabelsOpen(true)} disabled={filtered.length === 0}>
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                Print labels
               </Button>
-            </Link>
-          ) : undefined
+            )}
+            {isManager && (
+              <Link href="/dashboard/assets/new">
+                <Button>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add asset
+                </Button>
+              </Link>
+            )}
+          </>
         }
       />
 
@@ -233,6 +243,8 @@ export default function AssetsPage() {
           </ul>
         </Card>
       )}
+
+      {labelsOpen && <AssetLabelDialog assets={filtered} onClose={() => setLabelsOpen(false)} />}
     </div>
   )
 }

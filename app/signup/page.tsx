@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { signUpWithEmail } from '@/lib/auth'
+import { loginHref, safeNextPath } from '@/lib/redirect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
@@ -19,9 +20,14 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [nextPath, setNextPath] = useState<string | null>(null)
   const router = useRouter()
   const submitTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const lastSubmitTimeRef = useRef<number>(0)
+
+  useEffect(() => {
+    setNextPath(safeNextPath(new URLSearchParams(window.location.search).get('next')))
+  }, [])
 
   const joining = joinCode.trim().length > 0
 
@@ -79,7 +85,7 @@ export default function SignupPage() {
       }
 
       submitTimeoutRef.current = setTimeout(() => {
-        router.push('/login')
+        router.push(loginHref(nextPath))
       }, 2000)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create account')
@@ -193,7 +199,7 @@ export default function SignupPage() {
 
           <div className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             <span>Already have an account? </span>
-            <Link href="/login" className="font-medium text-primary hover:underline">
+            <Link href={loginHref(nextPath)} className="font-medium text-primary hover:underline">
               Sign in
             </Link>
           </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useAuth } from '@/lib/auth-context'
+import { loginHref } from '@/lib/redirect'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { Sidebar } from '@/components/navigation/sidebar'
@@ -12,7 +13,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push('/login')
+      // Keep the scanned or bookmarked destination so sign-in returns to it.
+      router.replace(loginHref(`${window.location.pathname}${window.location.search}`))
     }
   }, [user, loading, router])
 

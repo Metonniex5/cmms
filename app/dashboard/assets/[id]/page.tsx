@@ -1,8 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, CalendarClock, ClipboardList, DollarSign, Plus, Wrench } from 'lucide-react'
+import { ArrowLeft, CalendarClock, ClipboardList, DollarSign, Plus, QrCode, Wrench } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type {
   Asset,
@@ -26,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { CriticalityBadge, DueLabel, PriorityBadge, StatusBadge } from '@/components/shared/badges'
 import { EmptyState, ErrorNotice, PageLoading, SectionCard, StatCard } from '@/components/shared/page-header'
 import { MetaRow } from '@/components/shared/form'
+import { AssetLabelDialog } from '@/components/assets/asset-label-dialog'
 
 type AssetDetailData = {
   asset: Asset & { parent: { id: string; name: string } | null }
@@ -87,6 +89,7 @@ export default function AssetDetailPage() {
     id ? `asset:${id}` : null,
     (u) => loadAsset(u, id),
   )
+  const [labelOpen, setLabelOpen] = useState(false)
 
   if (isLoading && !data) return <PageLoading label="Loading asset…" />
 
@@ -157,6 +160,10 @@ export default function AssetDetailPage() {
               New work order
             </Button>
           </Link>
+          <Button variant="outline" onClick={() => setLabelOpen(true)}>
+            <QrCode className="h-4 w-4" aria-hidden="true" />
+            Print label
+          </Button>
           {isManager && (
             <Link href="/dashboard/pm">
               <Button variant="outline">
@@ -393,6 +400,8 @@ export default function AssetDetailPage() {
           </SectionCard>
         </div>
       </div>
+
+      {labelOpen && <AssetLabelDialog assets={[asset]} onClose={() => setLabelOpen(false)} />}
     </div>
   )
 }
