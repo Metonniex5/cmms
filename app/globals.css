@@ -4,97 +4,102 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Professional CMMS Theme - Light */
-  --background: oklch(0.99 0 0);
-  --foreground: oklch(0.15 0 0);
+  /* TaskLoop control-room palette: cool porcelain, deep ink, cobalt signal, amber alert */
+  --background: oklch(0.975 0.004 255);
+  --foreground: oklch(0.205 0.024 264);
+
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0 0);
+  --card-foreground: oklch(0.205 0.024 264);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.15 0 0);
-  /* Primary: Professional Blue */
-  --primary: oklch(0.42 0.16 260);
-  --primary-foreground: oklch(1 0 0);
-  /* Secondary: Slate */
-  --secondary: oklch(0.75 0.05 260);
-  --secondary-foreground: oklch(0.15 0 0);
-  /* Muted: Light gray */
-  --muted: oklch(0.93 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  /* Accent: Teal for actions */
-  --accent: oklch(0.52 0.15 180);
-  --accent-foreground: oklch(1 0 0);
-  /* Destructive: Red */
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(1 0 0);
-  /* Border and inputs */
-  --border: oklch(0.9 0 0);
-  --input: oklch(0.95 0 0);
-  --ring: oklch(0.42 0.16 260);
-  /* Charts */
-  --chart-1: oklch(0.42 0.16 260);
-  --chart-2: oklch(0.52 0.15 180);
-  --chart-3: oklch(0.62 0.22 25);
-  --chart-4: oklch(0.65 0.15 90);
-  --chart-5: oklch(0.55 0.12 340);
-  --radius: 0.5rem;
-  /* Sidebar */
-  --sidebar: oklch(0.12 0.02 260);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.52 0.15 180);
-  --sidebar-primary-foreground: oklch(0.15 0 0);
-  --sidebar-accent: oklch(0.52 0.15 180);
-  --sidebar-accent-foreground: oklch(1 0 0);
-  --sidebar-border: oklch(0.25 0.02 260);
-  --sidebar-ring: oklch(0.52 0.15 180);
+  --popover-foreground: oklch(0.205 0.024 264);
+
+  --primary: oklch(0.49 0.2 263);
+  --primary-foreground: oklch(0.99 0.002 255);
+
+  --secondary: oklch(0.938 0.009 258);
+  --secondary-foreground: oklch(0.285 0.03 264);
+
+  --muted: oklch(0.952 0.006 258);
+  --muted-foreground: oklch(0.49 0.02 260);
+
+  --accent: oklch(0.82 0.15 80);
+  --accent-foreground: oklch(0.25 0.04 62);
+
+  --destructive: oklch(0.57 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --success: oklch(0.54 0.14 158);
+  --success-foreground: oklch(0.99 0 0);
+
+  --warning: oklch(0.77 0.15 74);
+  --warning-foreground: oklch(0.27 0.04 62);
+
+  --border: oklch(0.9 0.006 260);
+  --input: oklch(0.885 0.007 260);
+  --ring: oklch(0.49 0.2 263);
+
+  --chart-1: oklch(0.49 0.2 263);
+  --chart-2: oklch(0.77 0.15 74);
+  --chart-3: oklch(0.54 0.14 158);
+  --chart-4: oklch(0.57 0.22 27);
+  --chart-5: oklch(0.62 0.025 260);
+
+  --radius: 0.75rem;
+
+  --sidebar: oklch(0.185 0.026 264);
+  --sidebar-foreground: oklch(0.93 0.006 260);
+  --sidebar-primary: oklch(0.82 0.15 80);
+  --sidebar-primary-foreground: oklch(0.24 0.03 264);
+  --sidebar-accent: oklch(0.26 0.028 264);
+  --sidebar-accent-foreground: oklch(0.985 0.003 255);
+  --sidebar-border: oklch(0.285 0.028 264);
+  --sidebar-ring: oklch(0.82 0.15 80);
 }
 
 .dark {
-  /* Professional CMMS Theme - Dark */
-  --background: oklch(0.12 0.02 260);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.18 0.02 260);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.18 0.02 260);
-  --popover-foreground: oklch(0.95 0 0);
-  /* Primary: Professional Blue */
-  --primary: oklch(0.65 0.15 260);
-  --primary-foreground: oklch(0.12 0.02 260);
-  /* Secondary: Slate */
-  --secondary: oklch(0.35 0.05 260);
-  --secondary-foreground: oklch(0.95 0 0);
-  /* Muted */
-  --muted: oklch(0.3 0.02 260);
-  --muted-foreground: oklch(0.65 0 0);
-  /* Accent: Teal */
-  --accent: oklch(0.65 0.15 180);
-  --accent-foreground: oklch(0.12 0.02 260);
-  /* Destructive */
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-foreground: oklch(0.12 0.02 260);
-  /* Border and inputs */
-  --border: oklch(0.25 0.02 260);
-  --input: oklch(0.2 0.02 260);
-  --ring: oklch(0.65 0.15 260);
-  /* Charts */
-  --chart-1: oklch(0.65 0.15 260);
-  --chart-2: oklch(0.65 0.15 180);
-  --chart-3: oklch(0.65 0.2 25);
-  --chart-4: oklch(0.68 0.15 90);
-  --chart-5: oklch(0.6 0.12 340);
-  /* Sidebar */
-  --sidebar: oklch(0.12 0.02 260);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.65 0.15 180);
-  --sidebar-primary-foreground: oklch(0.12 0.02 260);
-  --sidebar-accent: oklch(0.65 0.15 180);
-  --sidebar-accent-foreground: oklch(0.12 0.02 260);
-  --sidebar-border: oklch(0.25 0.02 260);
-  --sidebar-ring: oklch(0.65 0.15 180);
+  --background: oklch(0.152 0.017 264);
+  --foreground: oklch(0.955 0.005 255);
+  --card: oklch(0.19 0.018 264);
+  --card-foreground: oklch(0.955 0.005 255);
+  --popover: oklch(0.205 0.019 264);
+  --popover-foreground: oklch(0.955 0.005 255);
+  --primary: oklch(0.7 0.16 255);
+  --primary-foreground: oklch(0.135 0.02 264);
+  --secondary: oklch(0.255 0.022 264);
+  --secondary-foreground: oklch(0.94 0.006 255);
+  --muted: oklch(0.235 0.02 264);
+  --muted-foreground: oklch(0.71 0.018 258);
+  --accent: oklch(0.8 0.15 80);
+  --accent-foreground: oklch(0.22 0.03 62);
+  --destructive: oklch(0.68 0.2 25);
+  --destructive-foreground: oklch(0.98 0.004 60);
+  --success: oklch(0.7 0.14 158);
+  --success-foreground: oklch(0.15 0.02 160);
+  --warning: oklch(0.79 0.14 76);
+  --warning-foreground: oklch(0.23 0.03 62);
+  --border: oklch(0.3 0.024 264);
+  --input: oklch(0.33 0.024 264);
+  --ring: oklch(0.7 0.16 255);
+  --chart-1: oklch(0.7 0.16 255);
+  --chart-2: oklch(0.8 0.15 80);
+  --chart-3: oklch(0.7 0.14 158);
+  --chart-4: oklch(0.68 0.2 25);
+  --chart-5: oklch(0.66 0.03 258);
+  --sidebar: oklch(0.135 0.018 264);
+  --sidebar-foreground: oklch(0.92 0.006 260);
+  --sidebar-primary: oklch(0.82 0.15 80);
+  --sidebar-primary-foreground: oklch(0.2 0.03 264);
+  --sidebar-accent: oklch(0.225 0.022 264);
+  --sidebar-accent-foreground: oklch(0.985 0.003 255);
+  --sidebar-border: oklch(0.245 0.022 264);
+  --sidebar-ring: oklch(0.82 0.15 80);
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-archivo), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -111,6 +116,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -119,10 +128,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -137,7 +148,243 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  kbd {
+    font-family: var(--font-mono);
+  }
+}
+
+/* ---------- Surfaces & texture ---------- */
+
+@utility grid-paper {
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 10%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@utility bg-grid-fade {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 25%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 25%, transparent 78%);
+}
+
+@utility card-surface {
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, var(--foreground) 6%, transparent),
+    0 1px 2px 0 color-mix(in oklab, var(--foreground) 7%, transparent),
+    0 18px 44px -28px color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+
+@utility btn-glow {
+  box-shadow:
+    0 1px 0 0 color-mix(in oklab, var(--primary-foreground) 22%, transparent) inset,
+    0 10px 26px -12px color-mix(in oklab, var(--primary) 80%, transparent);
+}
+
+@utility ring-glow {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 32%, transparent),
+    0 0 28px -8px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--foreground) 8%,
+    color-mix(in oklab, var(--primary) 82%, var(--foreground)) 52%,
+    color-mix(in oklab, var(--accent) 70%, var(--foreground)) 96%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 18%, transparent);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--foreground) 32%, transparent);
+    background-clip: content-box;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes beam {
+  0% {
+    transform: translateX(-60%);
+  }
+  100% {
+    transform: translateX(160%);
+  }
+}
+
+@keyframes grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 44px 44px;
+  }
+}
+
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@utility animate-pulse-ring {
+  animation: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+@utility animate-shimmer {
+  animation: shimmer 1.8s infinite;
+}
+
+@utility animate-beam {
+  animation: beam 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@utility animate-grid-drift {
+  animation: grid-drift 9s linear infinite;
+}
+
+@utility animate-gradient-pan {
+  background-size: 220% 220%;
+  animation: gradient-pan 7s ease infinite;
+}
+
+@utility animate-float-soft {
+  animation: float-y 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Asset labels are portaled to <body> and only shown when printing. */
+.asset-label-print-root {
+  display: none;
+}
+
+@page {
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body > *:not(.asset-label-print-root) {
+    display: none !important;
+  }
+
+  .asset-label-print-root {
+    display: block !important;
+  }
+
+  .asset-label-print-root .asset-label {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

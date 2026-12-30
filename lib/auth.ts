@@ -95,13 +95,17 @@ export async function signUpWithEmail(
   email: string,
   password: string,
   name: string,
-  organizationName: string
+  organizationName: string,
+  joinCode?: string
 ) {
   // Validate all inputs before making any API calls
   validateEmail(email)
   validatePassword(password)
   validateName(name)
-  validateOrganizationName(organizationName)
+  const normalizedJoinCode = (joinCode || '').trim().toUpperCase()
+  if (!normalizedJoinCode) {
+    validateOrganizationName(organizationName)
+  }
 
   email = email.trim().toLowerCase()
   name = name.trim()
@@ -124,6 +128,7 @@ export async function signUpWithEmail(
           password,
           fullName: name,
           organizationName,
+          joinCode: normalizedJoinCode || undefined,
         }),
       })
 

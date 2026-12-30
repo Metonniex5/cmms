@@ -1,20 +1,30 @@
 'use client'
 
-import { useState, useRef } from 'react'
-import Image from 'next/image'
+import { useEffect, useState, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { signInWithEmail } from '@/lib/auth'
+import { nextQuery, safeNextPath } from '@/lib/redirect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
+import { Field } from '@/components/shared/form'
+import { AuthFrame } from '@/components/auth/auth-frame'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [nextPath, setNextPath] = useState<string | null>(null)
   const router = useRouter()
   const lastSubmitTimeRef = useRef<number>(0)
+
+  useEffect(() => {
+    setNextPath(safeNextPath(new URLSearchParams(window.location.search).get('next')))
+  }, [])
 
   const validateForm = (): boolean => {
     setError('')
@@ -33,7 +43,7 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     // Prevent spam submissions
     const now = Date.now()
     if (now - lastSubmitTimeRef.current < 1000) {
@@ -50,13 +60,13 @@ export default function LoginPage() {
 
     try {
       await signInWithEmail(email, password)
-      
+
       // Wait a brief moment for the auth context to update
       // This prevents a race condition where the dashboard checks auth before it's ready
-      await new Promise(resolve => setTimeout(resolve, 500))
-      
-      // Redirect to dashboard
-      router.push('/dashboard')
+      await new Promise((resolve) => setTimeout(resolve, 500))
+
+      // Return to the page that sent the user here (for example a scanned asset label).
+      router.push(nextPath ?? '/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to sign in')
       setLoading(false)
@@ -64,75 +74,72 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-2xl">
-        <div className="p-8">
-          <div className="text-center mb-8">
-            <Image 
-              src="/taskloop-logo.png" 
-              alt="TaskLoop Logo" 
-              width={250} 
-              height={100}
-              priority
-              className="w-full h-auto mb-4 invert"
+    <AuthFrame>
+      <Card className="gap-0 p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Welcome back</p>
+        <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+          {nextPath
+            ? 'Sign in to open the asset you scanned.'
+            : 'Run the shift from here — work orders, requests, and parts.'}
+        </p>
+
+        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <Field label="Email" htmlFor="login-email">
+            <Input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
             />
-            <p className="text-muted-foreground">Task Management Platform</p>
-          </div>
+          </Field>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Email</label>
-              <Input
-                type="email"
-                placeholder="you@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={loading}
-                aria-label="Email address"
-              />
-            </div>
+          <Field label="Password" htmlFor="login-password">
+            <Input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
+            />
+          </Field>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Password</label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={loading}
-                aria-label="Password"
-              />
-            </div>
-
+          <AnimatePresence initial={false}>
             {error && (
-              <div 
+              <motion.div
+                key="login-error"
                 role="alert"
-                className="p-3 bg-destructive/10 border border-destructive/30 rounded-md text-destructive text-sm animate-in fade-in"
+                initial={{ opacity: 0, height: 0, y: -4 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
               >
-                {error}
-              </div>
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              </motion.div>
             )}
+          </AnimatePresence>
 
-            <Button 
-              className="w-full" 
-              disabled={loading} 
-              type="submit"
-              aria-busy={loading}
-            >
-              {loading ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </form>
+          <Button className="w-full" disabled={loading} type="submit" aria-busy={loading}>
+            {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {loading ? 'Signing in…' : 'Sign in'}
+          </Button>
+        </form>
 
-          <div className="mt-6 pt-6 border-t border-border">
-            <p className="text-center text-sm text-muted-foreground mb-3">
-              Don&apos;t have an account?
-            </p>
-            <Button variant="outline" className="w-full" onClick={() => router.push('/signup')}>
-              Create Account
-            </Button>
-          </div>
+        <div className="mt-6 border-t border-border/70 pt-4 text-center text-sm text-muted-foreground">
+          <span>New to TaskLoop? </span>
+          <Link href={`/signup${nextQuery(nextPath)}`} className="font-medium text-primary hover:underline">
+            Create an account
+          </Link>
         </div>
       </Card>
-    </div>
+    </AuthFrame>
   )
 }
