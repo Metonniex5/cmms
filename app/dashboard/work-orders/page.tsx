@@ -2,18 +2,23 @@
 
 import { useId, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarClock, ClipboardList, Plus, Search, X } from 'lucide-react'
+import { CalendarClock, ClipboardList, LayoutGrid, List, Plus, Search, X } from 'lucide-react'
 import { LayoutGroup, motion } from 'motion/react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useOrgQuery } from '@/lib/hooks'
 import { supabase } from '@/lib/supabase'
 import type { Priority, User, WorkOrder, WorkOrderStatus } from '@/lib/supabase'
+import { friendlyError } from '@/lib/errors'
+import type { BoardAction } from '@/lib/work-order-flow'
 import { DueLabel, PriorityBadge, StatusBadge } from '@/components/shared/badges'
 import { EmptyState, ErrorNotice, PageHeader, PageLoading } from '@/components/shared/page-header'
 import { selectCompactClassName } from '@/components/shared/form'
 import { SPRING_SNAPPY, Stagger, StaggerItem } from '@/components/motion/primitives'
+import { CompleteWorkOrderDialog, type CompletionValues } from '@/components/work-orders/complete-work-order-dialog'
+import { WorkOrderBoard } from '@/components/work-orders/work-order-board'
 import { cn } from '@/lib/utils'
 import {
   PRIORITIES,
@@ -44,13 +49,22 @@ async function loadWorkOrders(user: User): Promise<WorkOrderRow[]> {
 
 const filterStatuses: (WorkOrderStatus | 'all')[] = ['all', ...WO_STATUSES]
 
+const VIEWS = [
+  { value: 'list', label: 'List', icon: List },
+  { value: 'board', label: 'Board', icon: LayoutGrid },
+] as const
+
 export default function WorkOrdersPage() {
-  const { data, error, isLoading, user } = useOrgQuery('work-orders', loadWorkOrders)
+  const { data, error, isLoading, user, mutate } = useOrgQuery('work-orders', loadWorkOrders)
   const [status, setStatus] = useState<WorkOrderStatus | 'all'>('all')
   const [priority, setPriority] = useState<Priority | 'all'>('all')
   const [mine, setMine] = useState(false)
   const [query, setQuery] = useState('')
+  const [view, setView] = useState<'list' | 'board'>('list')
+  const [completing, setCompleting] = useState<WorkOrderRow | null>(null)
+  const [completeBusy, setCompleteBusy] = useState(false)
   const statusGroupId = useId()
+  const viewGroupId = useId()
 
   const rows = useMemo(() => data ?? [], [data])
 
@@ -98,6 +112,57 @@ export default function WorkOrdersPage() {
     setQuery('')
   }
 
+  const chooseView = (next: 'list' | 'board') => {
+    setView(next)
+    // The board shows every workflow column, so a status tab would be misleading there.
+    if (next === 'board') setStatus('all')
+  }
+
+  const moveWorkOrder = async (wo: WorkOrderRow, action: BoardAction) => {
+    if (!user) return
+    const patch = action.patch?.(wo, user)
+    if (!patch) return
+    const optimistic = rows.map((row) => (row.id === wo.id ? { ...row, ...patch } : row))
+    try {
+      await mutate(
+        async (current) => {
+          const { error: updateError } = await supabase
+            .from('work_orders')
+            .update(patch)
+            .eq('id', wo.id)
+            .eq('org_id', user.org_id)
+          if (updateError) throw updateError
+          return (current ?? rows).map((row) => (row.id === wo.id ? { ...row, ...patch } : row))
+        },
+        { optimisticData: optimistic, rollbackOnError: true, populateCache: true, revalidate: true },
+      )
+      toast.success(`${wo.wo_number} moved to ${STATUS_LABELS[action.to]}`)
+    } catch (err) {
+      toast.error(friendlyError(err, 'Could not update the work order'))
+    }
+  }
+
+  const handleQuickComplete = async (values: CompletionValues) => {
+    if (!completing) return
+    setCompleteBusy(true)
+    try {
+      const { error: rpcError } = await supabase.rpc('complete_work_order', {
+        p_work_order: completing.id,
+        p_summary: values.summary,
+        p_actual_hours: values.actualHours,
+        p_labor_cost: values.laborCost,
+      })
+      if (rpcError) throw rpcError
+      toast.success(`${completing.wo_number} completed and logged to asset history`)
+      setCompleting(null)
+      await mutate()
+    } catch (err) {
+      toast.error(friendlyError(err, 'Could not complete the work order'))
+    } finally {
+      setCompleteBusy(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -117,6 +182,7 @@ export default function WorkOrdersPage() {
       {error && <ErrorNotice message={error.message} />}
 
       <div className="space-y-3">
+        {view === 'list' && (
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by status">
           <LayoutGroup id={statusGroupId}>
             {filterStatuses.map((value) => {
@@ -158,6 +224,7 @@ export default function WorkOrdersPage() {
             })}
           </LayoutGroup>
         </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
@@ -207,6 +274,38 @@ export default function WorkOrdersPage() {
               Clear
             </Button>
           )}
+          <div
+            className="ml-auto inline-flex rounded-lg border border-border bg-card/60 p-0.5"
+            role="group"
+            aria-label="Work order view"
+          >
+            {VIEWS.map((option) => {
+              const active = view === option.value
+              const Icon = option.icon
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => chooseView(option.value)}
+                  className={cn(
+                    'relative inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                    active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={`${viewGroupId}-view`}
+                      className="absolute inset-0 rounded-md bg-primary"
+                      transition={SPRING_SNAPPY}
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="relative z-10">{option.label}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -241,6 +340,13 @@ export default function WorkOrdersPage() {
             }
           />
         </Card>
+      ) : view === 'board' && user ? (
+        <WorkOrderBoard
+          rows={searched}
+          user={user}
+          onMove={moveWorkOrder}
+          onComplete={(wo) => setCompleting(wo)}
+        />
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
           <Stagger key={`${status}-${priority}-${mine}-${query}`} instant className="divide-y divide-border/70">
@@ -295,6 +401,17 @@ export default function WorkOrdersPage() {
           </Stagger>
         </Card>
       )}
+
+      <CompleteWorkOrderDialog
+        open={completing !== null}
+        onOpenChange={(next) => {
+          if (!next && !completeBusy) setCompleting(null)
+        }}
+        estimatedHours={completing?.estimated_hours ?? null}
+        defaultHours={completing?.actual_hours ?? null}
+        busy={completeBusy}
+        onConfirm={handleQuickComplete}
+      />
     </div>
   )
 }

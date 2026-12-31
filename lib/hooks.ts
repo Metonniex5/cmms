@@ -20,6 +20,8 @@ export function useOrgQuery<T>(
     () => loader(user as User),
     {
       revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      dedupingInterval: 1500,
       keepPreviousData: options?.keepPreviousData ?? true,
     },
   )

@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { BrandMark, SettingsLink, SidebarNav } from '@/components/navigation/sidebar'
 import { ThemeToggle } from '@/components/navigation/theme-toggle'
-import { LiveDot } from '@/components/motion/primitives'
+import { SyncStatusPill } from '@/components/live/sync-status'
 
 function pageMeta(pathname: string): { section: string; title: string } {
   if (pathname === '/dashboard') return { section: 'Command center', title: 'Overview' }
@@ -53,7 +53,6 @@ function ShiftClock() {
 
   return (
     <span className="hidden items-center gap-2 rounded-full border border-border bg-card/60 px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground xl:inline-flex">
-      <LiveDot tone="success" />
       {format(now, 'EEE · HH:mm')}
     </span>
   )
@@ -113,6 +112,7 @@ export function Header({ user }: { user: User }) {
       </div>
 
       <div className="ml-auto flex items-center gap-2">
+        <SyncStatusPill />
         <ShiftClock />
 
         <button

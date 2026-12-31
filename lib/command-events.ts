@@ -2,11 +2,16 @@
 
 export const OPEN_COMMAND_EVENT = 'taskloop:open-command'
 export const OPEN_NEW_REQUEST_EVENT = 'taskloop:open-new-request'
+export const OPEN_SHORTCUTS_EVENT = 'taskloop:open-shortcuts'
 
 let pendingNewRequest = false
 
 export function openCommandPalette() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(OPEN_COMMAND_EVENT))
+}
+
+export function openShortcuts() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT))
 }
 
 export function requestNewWorkRequest() {

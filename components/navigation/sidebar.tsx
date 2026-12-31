@@ -21,6 +21,7 @@ import {
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { openCommandPalette } from '@/lib/command-events'
+import { useLiveSync } from '@/lib/live'
 import { LiveDot, SPRING_SNAPPY } from '@/components/motion/primitives'
 
 type NavItem = { label: string; href: string; icon: LucideIcon; exact?: boolean }
@@ -200,6 +201,17 @@ export function SettingsLink({
 
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
+  const { status } = useLiveSync()
+  const syncLabel =
+    status === 'live'
+      ? 'Live sync active'
+      : status === 'offline'
+        ? 'Offline — reconnecting'
+        : status === 'degraded'
+          ? 'Sync paused'
+          : 'Connecting…'
+  const syncTone =
+    status === 'live' ? 'success' : status === 'connecting' ? 'primary' : status === 'degraded' ? 'warning' : 'destructive'
 
   return (
     <motion.aside
@@ -246,8 +258,8 @@ export function Sidebar() {
         {!collapsed && (
           <div className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3">
             <div className="flex items-center gap-2 text-[11px] font-medium text-sidebar-foreground/80">
-              <LiveDot tone="success" />
-              Operations online
+              <LiveDot tone={syncTone} />
+              {syncLabel}
             </div>
             <button
               type="button"
