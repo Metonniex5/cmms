@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import {
@@ -10,6 +10,7 @@ import {
   Command,
   Factory,
   Inbox,
+  Keyboard,
   LayoutDashboard,
   LogOut,
   Moon,
@@ -20,7 +21,10 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
-import { OPEN_COMMAND_EVENT, requestNewWorkRequest } from '@/lib/command-events'
+import type { Priority, User, WorkOrderStatus } from '@/lib/supabase'
+import { useOrgQuery } from '@/lib/hooks'
+import { PRIORITY_RANK, STATUS_LABELS, isClosedStatus } from '@/lib/format'
+import { OPEN_COMMAND_EVENT, openShortcuts, requestNewWorkRequest } from '@/lib/command-events'
 import {
   CommandDialog,
   CommandEmpty,
@@ -42,10 +46,45 @@ const pages = [
   { label: 'Settings', href: '/dashboard/settings', icon: Settings },
 ]
 
+type QuickWorkOrder = {
+  id: string
+  wo_number: string
+  title: string
+  status: WorkOrderStatus
+  priority: Priority
+}
+
+async function loadQuickWorkOrders(user: User): Promise<QuickWorkOrder[]> {
+  const { data, error } = await supabase
+    .from('work_orders')
+    .select('id, wo_number, title, status, priority')
+    .eq('org_id', user.org_id)
+    .order('created_at', { ascending: false })
+    .limit(60)
+  if (error) throw error
+  return (data ?? []) as QuickWorkOrder[]
+}
+
 export function CommandMenu() {
   const router = useRouter()
   const { resolvedTheme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
+  const { data: quickOrders } = useOrgQuery<QuickWorkOrder[]>(
+    open ? 'command-work-orders' : null,
+    loadQuickWorkOrders,
+  )
+
+  const recentOrders = useMemo(() => {
+    const list = quickOrders ?? []
+    return [...list]
+      .sort((a, b) => {
+        const aClosed = isClosedStatus(a.status) ? 1 : 0
+        const bClosed = isClosedStatus(b.status) ? 1 : 0
+        if (aClosed !== bClosed) return aClosed - bClosed
+        return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
+      })
+      .slice(0, 7)
+  }, [quickOrders])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -106,6 +145,25 @@ export function CommandMenu() {
             )
           })}
         </CommandGroup>
+        {recentOrders.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading="Work orders">
+              {recentOrders.map((wo) => (
+                <CommandItem
+                  key={wo.id}
+                  value={`${wo.wo_number} ${wo.title} work order`}
+                  onSelect={() => go(`/dashboard/work-orders/${wo.id}`)}
+                >
+                  <ClipboardList className="text-muted-foreground" aria-hidden="true" />
+                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{wo.wo_number}</span>
+                  <span className="min-w-0 flex-1 truncate">{wo.title}</span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">{STATUS_LABELS[wo.status]}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
         <CommandSeparator />
         <CommandGroup heading="Actions">
           <CommandItem value="new work order create" onSelect={() => go('/dashboard/work-orders/new')}>
@@ -115,6 +173,16 @@ export function CommandMenu() {
           <CommandItem value="report a problem request issue" onSelect={reportProblem}>
             <Inbox className="text-muted-foreground" aria-hidden="true" />
             Report a problem
+          </CommandItem>
+          <CommandItem
+            value="keyboard shortcuts guide hotkeys"
+            onSelect={() => {
+              setOpen(false)
+              openShortcuts()
+            }}
+          >
+            <Keyboard className="text-muted-foreground" aria-hidden="true" />
+            Keyboard shortcuts
           </CommandItem>
           <CommandItem value="toggle theme light dark appearance" onSelect={toggleTheme}>
             {resolvedTheme === 'dark' ? (
