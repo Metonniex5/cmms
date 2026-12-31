@@ -31,7 +31,12 @@ type Options = {
 async function loadOptions(user: User): Promise<Options> {
   const [assetsRes, membersRes] = await Promise.all([
     supabase.from('assets').select('id, name, asset_number, location').eq('org_id', user.org_id).order('name'),
-    supabase.from('users').select('id, full_name, email, role').eq('org_id', user.org_id).order('full_name'),
+    supabase
+      .from('users')
+      .select('id, full_name, email, role')
+      .eq('org_id', user.org_id)
+      .eq('status', 'active')
+      .order('full_name'),
   ])
   if (assetsRes.error) throw new Error(assetsRes.error.message)
   if (membersRes.error) throw new Error(membersRes.error.message)

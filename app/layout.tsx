@@ -28,6 +28,10 @@ export const metadata: Metadata = {
   description:
     'TaskLoop is the maintenance operations platform for work orders, preventive maintenance, assets, and spare parts.',
   generator: 'v0.app',
+  robots: {
+    index: false,
+    follow: false,
+  },
   icons: {
     icon: [
       {

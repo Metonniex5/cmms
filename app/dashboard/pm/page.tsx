@@ -44,7 +44,12 @@ async function loadPm(user: User): Promise<PmData> {
       .eq('org_id', user.org_id)
       .order('next_due_date', { ascending: true }),
     supabase.from('assets').select('id, name, asset_number, location').eq('org_id', user.org_id).order('name'),
-    supabase.from('users').select('id, full_name, email, role').eq('org_id', user.org_id).order('full_name'),
+    supabase
+      .from('users')
+      .select('id, full_name, email, role')
+      .eq('org_id', user.org_id)
+      .eq('status', 'active')
+      .order('full_name'),
   ])
   if (pmRes.error) throw new Error(pmRes.error.message)
   return {

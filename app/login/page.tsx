@@ -97,7 +97,15 @@ export default function LoginPage() {
             />
           </Field>
 
-          <Field label="Password" htmlFor="login-password">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="login-password" className="block text-xs font-medium text-muted-foreground">
+                Password
+              </label>
+              <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <Input
               id="login-password"
               type="password"
@@ -107,7 +115,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
             />
-          </Field>
+          </div>
 
           <AnimatePresence initial={false}>
             {error && (

@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, Copy, KeyRound, RefreshCw } from 'lucide-react'
+import { Check, Copy, KeyRound, RefreshCw, UserCheck, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import type { Organization, Role, User } from '@/lib/supabase'
+import { setMemberAccess } from '@/lib/auth'
 import { useOrgQuery } from '@/lib/hooks'
 import { friendlyError } from '@/lib/errors'
 import { ROLE_LABELS, canManage, formatDate, initials } from '@/lib/format'
@@ -160,6 +161,20 @@ export default function SettingsPage() {
       await mutate()
     } catch (err) {
       toast.error(friendlyError(err, 'Could not change the role'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const changeAccess = async (member: Member, action: 'deactivate' | 'reactivate') => {
+    setBusyId(member.id)
+    try {
+      await setMemberAccess(member.id, action)
+      const who = member.full_name || member.email
+      toast.success(action === 'deactivate' ? `${who} can no longer sign in` : `${who} can sign in again`)
+      await mutate()
+    } catch (err) {
+      toast.error(friendlyError(err, 'Could not update team access'))
     } finally {
       setBusyId(null)
     }
@@ -345,6 +360,7 @@ export default function SettingsPage() {
         <Stagger instant className="divide-y divide-border/70">
           {members.map((member) => {
             const isSelf = member.id === user.id
+            const inactive = member.status === 'inactive'
             return (
               <StaggerItem key={member.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
@@ -355,9 +371,16 @@ export default function SettingsPage() {
                     {initials(member.full_name, member.email)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {member.full_name || member.email}
-                      {isSelf && <span className="ml-2 text-xs font-normal text-muted-foreground">(you)</span>}
+                    <p className="flex flex-wrap items-center gap-2 truncate text-sm font-medium text-foreground">
+                      <span className={inactive ? 'text-muted-foreground line-through decoration-muted-foreground/50' : undefined}>
+                        {member.full_name || member.email}
+                      </span>
+                      {isSelf && <span className="text-xs font-normal text-muted-foreground">(you)</span>}
+                      {inactive && (
+                        <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Deactivated
+                        </span>
+                      )}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {member.email}
@@ -367,7 +390,7 @@ export default function SettingsPage() {
                 </div>
 
                 {isAdmin && !isSelf ? (
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <label htmlFor={`role-${member.id}`} className="text-xs text-muted-foreground">
                       Role
                     </label>
@@ -384,6 +407,36 @@ export default function SettingsPage() {
                         </option>
                       ))}
                     </select>
+                    {inactive ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => changeAccess(member, 'reactivate')}
+                        disabled={busyId === member.id}
+                      >
+                        <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        Reactivate
+                      </Button>
+                    ) : (
+                      <ConfirmButton
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-muted-foreground hover:text-destructive"
+                            disabled={busyId === member.id}
+                          >
+                            <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                            Deactivate
+                          </Button>
+                        }
+                        title="Deactivate this teammate?"
+                        description={`${member.full_name || member.email} will be signed out and blocked from signing in or seeing workspace data. Their history stays intact and you can reactivate them at any time.`}
+                        confirmLabel="Deactivate"
+                        destructive
+                        onConfirm={() => changeAccess(member, 'deactivate')}
+                      />
+                    )}
                   </div>
                 ) : (
                   <span className="inline-flex shrink-0 items-center self-start rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary sm:self-center">

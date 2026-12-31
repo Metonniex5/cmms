@@ -12,6 +12,7 @@ import {
   Factory,
   Inbox,
   Pause,
+  Pencil,
   Play,
   RotateCcw,
   UserCheck,
@@ -56,6 +57,7 @@ import { WorkOrderChecklist } from '@/components/work-orders/work-order-checklis
 import { WorkOrderParts } from '@/components/work-orders/work-order-parts'
 import { WorkOrderComments } from '@/components/work-orders/work-order-comments'
 import { CompleteWorkOrderDialog, type CompletionValues } from '@/components/work-orders/complete-work-order-dialog'
+import { EditWorkOrderDialog, type WorkOrderEditValues } from '@/components/work-orders/edit-work-order-dialog'
 import { EASE_OUT, Reveal } from '@/components/motion/primitives'
 
 type Person = { full_name: string | null; email: string } | null
@@ -75,11 +77,12 @@ type DetailData = {
   activity: (WorkOrderActivity & { actor: Person })[]
   items: (WorkOrderItem & { item: { name: string | null; part_number: string | null; unit_cost: number | null } | null })[]
   members: Member[]
+  assets: { id: string; name: string; asset_number: string }[]
   inventory: Pick<InventoryItem, 'id' | 'name' | 'part_number' | 'quantity_on_hand' | 'unit_cost'>[]
 }
 
 async function loadDetail(user: User, id: string): Promise<DetailData> {
-  const [woRes, tasksRes, commentsRes, activityRes, itemsRes, membersRes, inventoryRes] = await Promise.all([
+  const [woRes, tasksRes, commentsRes, activityRes, itemsRes, membersRes, inventoryRes, assetsRes] = await Promise.all([
     supabase
       .from('work_orders')
       .select(
@@ -105,10 +108,20 @@ async function loadDetail(user: User, id: string): Promise<DetailData> {
       .select('*, item:inventory(name, part_number, unit_cost)')
       .eq('work_order_id', id)
       .order('created_at', { ascending: false }),
-    supabase.from('users').select('id, full_name, email, role').eq('org_id', user.org_id).order('full_name'),
+    supabase
+      .from('users')
+      .select('id, full_name, email, role')
+      .eq('org_id', user.org_id)
+      .eq('status', 'active')
+      .order('full_name'),
     supabase
       .from('inventory')
       .select('id, name, part_number, quantity_on_hand, unit_cost')
+      .eq('org_id', user.org_id)
+      .order('name'),
+    supabase
+      .from('assets')
+      .select('id, name, asset_number')
       .eq('org_id', user.org_id)
       .order('name'),
   ])
@@ -124,6 +137,7 @@ async function loadDetail(user: User, id: string): Promise<DetailData> {
     items: (itemsRes.data ?? []) as DetailData['items'],
     members: (membersRes.data ?? []) as Member[],
     inventory: (inventoryRes.data ?? []) as DetailData['inventory'],
+    assets: (assetsRes.data ?? []) as DetailData['assets'],
   }
 }
 
@@ -136,6 +150,7 @@ export default function WorkOrderDetailPage() {
   )
   const [busy, setBusy] = useState<string | null>(null)
   const [completeOpen, setCompleteOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
 
   const run = async (key: string, fn: () => Promise<void>, successMessage?: string) => {
     setBusy(key)
@@ -201,7 +216,26 @@ export default function WorkOrderDetailPage() {
 
   if (!data || !user) return null
 
-  const { wo, tasks, comments, activity, items, members, inventory } = data
+  const { wo, tasks, comments, activity, items, members, inventory, assets } = data
+
+  const handleEdit = async (values: WorkOrderEditValues) => {
+    setBusy('edit')
+    try {
+      const { error: updateError } = await supabase
+        .from('work_orders')
+        .update(values)
+        .eq('id', id)
+        .eq('org_id', wo.org_id)
+      if (updateError) throw updateError
+      toast.success('Work order updated')
+      setEditOpen(false)
+      await mutate()
+    } catch (err) {
+      toast.error(friendlyError(err, 'Could not update the work order'))
+    } finally {
+      setBusy(null)
+    }
+  }
   const isManager = canManage(user.role)
   const closed = isClosedStatus(wo.status)
   const execute = canExecute(user.role, user.id, wo.assigned_to)
@@ -261,6 +295,12 @@ export default function WorkOrderDetailPage() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {isManager && (
+            <Button variant="outline" onClick={() => setEditOpen(true)} disabled={busy !== null}>
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Edit
+            </Button>
+          )}
           {closed ? (
             isManager && (
               <Button
@@ -570,6 +610,18 @@ export default function WorkOrderDetailPage() {
         busy={busy === 'complete'}
         onConfirm={handleComplete}
       />
+
+      {isManager && (
+        <EditWorkOrderDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          workOrder={wo}
+          assets={assets}
+          members={members}
+          busy={busy === 'edit'}
+          onSave={handleEdit}
+        />
+      )}
     </div>
   )
 }

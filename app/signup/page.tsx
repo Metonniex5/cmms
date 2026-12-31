@@ -75,11 +75,15 @@ export default function SignupPage() {
     setLoading(true)
 
     try {
-      await signUpWithEmail(email, password, name, organizationName, joining ? joinCode : undefined)
+      const result = await signUpWithEmail(email, password, name, organizationName, joining ? joinCode : undefined)
       setSuccess(
-        joining
-          ? 'Account created and joined the team! Redirecting to sign in…'
-          : 'Account created successfully! Redirecting to sign in…',
+        result.confirmationRequired
+          ? joining
+            ? 'Account created! Check your inbox for the confirmation link, then sign in to join your team.'
+            : 'Workspace created! Check your inbox for the confirmation link, then sign in.'
+          : joining
+            ? 'Account created and joined the team! Redirecting to sign in…'
+            : 'Account created successfully! Redirecting to sign in…',
       )
 
       if (submitTimeoutRef.current) {

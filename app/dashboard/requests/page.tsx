@@ -42,7 +42,12 @@ async function loadRequests(user: User): Promise<RequestData> {
       )
       .eq('org_id', user.org_id)
       .order('created_at', { ascending: false }),
-    supabase.from('users').select('id, full_name, email, role').eq('org_id', user.org_id).order('full_name'),
+    supabase
+      .from('users')
+      .select('id, full_name, email, role')
+      .eq('org_id', user.org_id)
+      .eq('status', 'active')
+      .order('full_name'),
     supabase.from('assets').select('id, name, asset_number').eq('org_id', user.org_id).order('name'),
   ])
   if (requestsRes.error) throw new Error(requestsRes.error.message)

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, CalendarClock, ClipboardList, DollarSign, Plus, QrCode, Wrench } from 'lucide-react'
+import { ArrowLeft, CalendarClock, ClipboardList, DollarSign, Pencil, Plus, QrCode, Wrench } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type {
   Asset,
@@ -165,6 +165,14 @@ export default function AssetDetailPage() {
             <QrCode className="h-4 w-4" aria-hidden="true" />
             Print label
           </Button>
+          {isManager && (
+            <Link href={`/dashboard/assets/${asset.id}/edit`}>
+              <Button variant="outline">
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit asset
+              </Button>
+            </Link>
+          )}
           {isManager && (
             <Link href="/dashboard/pm">
               <Button variant="outline">
